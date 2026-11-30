@@ -15,10 +15,10 @@ business requirement. Flag conflicts instead of guessing.
 The prototype and its tests are requirements-discovery artifacts, not the
 production system. SME feedback must be reconciled with the documented rules.
 
-The prototype is one self-contained file: `prototipo\index.html`. Do not introduce
+The prototype is one self-contained file: `docs\prototipo\index.html`. Do not introduce
 CDNs, external assets, network requests, or runtime dependencies.
 
-Run focused financial/JSON tests with `node --test tests\prototype.test.cjs`.
+Run focused financial/JSON tests with `node --test docs\prototipo\tests\prototype.test.cjs`.
 Use a real browser for changes affecting forms, downloads, printing or layout.
 Update directly affected requirements and examples with implementation changes.
 Do not include raw audio, original spreadsheets, real client data or private

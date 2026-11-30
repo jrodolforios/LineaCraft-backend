@@ -29,9 +29,11 @@ origem. As respostas do SME foram encaminhadas pelo usuário em 30/11/2026.
 
 ## Artefatos do levantamento de requisitos
 
-- `prototipo\index.html`: protótipo exploratório para testar cenários com o SME;
+Caminhos relativos à raiz do repositório.
+
+- `docs\prototipo\index.html`: protótipo exploratório para testar cenários com o SME;
   abrir diretamente em Chrome/Edge, sem servidor.
-- `tests\prototype.test.cjs`: exemplos executáveis de cálculos e persistência;
+- `docs\prototipo\tests\prototype.test.cjs`: exemplos executáveis de cálculos e persistência;
   executar com Node, sem instalar dependências.
 
 O protótipo faz parte do levantamento, não da implementação do sistema

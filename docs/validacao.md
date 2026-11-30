@@ -2,7 +2,8 @@
 
 Valores monetários arredondados ao centavo. As regras vêm de
 `regras-financeiras.md`. Resultados esperados não significam execução ou aprovação
-visual pelo SME. Comando financeiro/JSON: `node --test tests\prototype.test.cjs`.
+visual pelo SME. Comando financeiro/JSON:
+`node --test docs\prototipo\tests\prototype.test.cjs`.
 
 ## CT-001 — Orçamento-base
 
