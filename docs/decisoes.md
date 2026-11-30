@@ -1,0 +1,24 @@
+# Decisões
+
+Todas datadas de 30/11/2026. Não confundir aprovação de escopo com implementação,
+commit, publicação ou validação end-to-end.
+
+| ID | Decisão e origem | Motivo / limite |
+|---|---|---|
+| DEC-001 | Usuário: HTML único, offline, salvar/carregar JSON. | Iterar o levantamento com o SME sem backend. Não define arquitetura definitiva. |
+| DEC-002 | Usuário: cinco áreas, incluindo proposta ao cliente. | Cadastros, projetos/vendas, simulação, dashboard e proposta. |
+| DEC-003 | Usuário: markup editável e preço negociado. | Precificação por fornecedor, confirmada depois pelo SME; não recomendar preço automaticamente pelo mês. |
+| DEC-004 | Usuário: vendas fechadas pela data de fechamento. | Parcelas recebidas não definem o realizado mensal. |
+| DEC-005 | Usuário: antecipação pela taxa mensal simples/base 30. | Escolhida a aba de cheques, não o percentual fixo de 10% do dashboard. |
+| DEC-006 | Usuário: dados do exemplo com nomes fictícios. | Não versionar arquivos originais nem identidades reais. Histórico parcial exige custos sintéticos identificados. |
+| DEC-007 | SME: retirada/emprestimos entram; despesas por gestor. | Valor mensal a cobrir reflete a realidade informada. |
+| DEC-008 | SME: repasses protegidos, RT/comissões com deduções. | Detalhes canônicos em RN-003, RN-005 e RN-006. |
+| DEC-009 | SME: consumíveis estimados por equipe, proporcional a dias aceito. | Não são salários; não arredondar obrigatoriamente para semanas completas. |
+| DEC-010 | SME: imposto sobre a venda total após desconto; sem margem mínima. | Percentual preenchido pelo gestor. Margem negativa não é um bloqueio comercial. |
+| DEC-011 | SME: validade, entrega e montagem na proposta. | Campos configuráveis; não há duração universal aprovada. |
+| DEC-012 | Usuário: documentação versionada orientada a agentes. | Separar fonte, hipótese, decisão e aceite; manter IDs e roteamento em AGENTS.md. |
+
+A extração de fórmulas confirmou o comportamento observado de deduções,
+gross-up e rateio. Isso é evidência da planilha, não aprovação automática de
+qualquer detalhe legado. Campos estáticos e percentuais hardcoded da planilha
+não devem ser reproduzidos como constantes universais.
