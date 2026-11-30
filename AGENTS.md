@@ -1,0 +1,25 @@
+# Agent entry point
+
+Read `docs\README.md`, then the documents relevant to the task. Use these files as
+the repository's requirements reference, not past chat summaries.
+
+- Product scope and acceptance: `docs\produto.md`.
+- Financial calculations: `docs\regras-financeiras.md` and `docs\validacao.md`.
+- Confirmed decisions and open questions: `docs\decisoes.md`, `docs\pendencias.md`.
+- Original context summaries: `docs\fontes\contexto-inicial.md`.
+
+Keep prototype constraints separate from the future system architecture. Do not
+promote a proposal, an observed spreadsheet behavior, or code into an approved
+business requirement. Flag conflicts instead of guessing.
+
+The prototype and its tests are requirements-discovery artifacts, not the
+production system. SME feedback must be reconciled with the documented rules.
+
+The prototype is one self-contained file: `prototipo\index.html`. Do not introduce
+CDNs, external assets, network requests, or runtime dependencies.
+
+Run focused financial/JSON tests with `node --test tests\prototype.test.cjs`.
+Use a real browser for changes affecting forms, downloads, printing or layout.
+Update directly affected requirements and examples with implementation changes.
+Do not include raw audio, original spreadsheets, real client data or private
+guidance. Do not commit or push without explicit authorization.
