@@ -44,3 +44,9 @@ como especificação do produto.
 JSON exportado contém custos internos: é arquivo de trabalho, não proposta ao
 cliente. A proposta tem uma visualização própria e pode ser impressa em PDF.
 Áudios, planilhas originais e dados identificáveis não pertencem ao repositório.
+
+O HTML atualizado (0.1.2, ainda V1) grava JSON no formato 3, com catálogo e unidades.
+Também carrega os formatos 1 e 2 sem modificar os valores anteriores nem inventar
+composições, unidades ou preços. Nesses arquivos, o catálogo começa vazio e as
+unidades ficam não informadas. Os HTMLs anteriores não carregam o novo formato:
+usar o arquivo atualizado para continuar o levantamento.

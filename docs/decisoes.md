@@ -17,6 +17,8 @@ commit, publicação ou validação end-to-end.
 | DEC-010 | SME: imposto sobre a venda total após desconto; sem margem mínima. | Percentual preenchido pelo gestor. Margem negativa não é um bloqueio comercial. |
 | DEC-011 | SME: validade, entrega e montagem na proposta. | Campos configuráveis; não há duração universal aprovada. |
 | DEC-012 | Usuário: documentação versionada orientada a agentes. | Separar fonte, hipótese, decisão e aceite; manter IDs e roteamento em AGENTS.md. |
+| DEC-013 | Usuário: acrescentar a composição de iluminação ainda na V1 e corrigir somente o exemplo novo da sala para R$ 353,40. | Omissão identificada no uso pelo SME. Preservar os valores dos JSONs já salvos, inclusive propostas e vendas com R$ 413,40 de iluminação na sala. Não completar componentes automaticamente. |
+| DEC-014 | Usuário: generalizar o catálogo de itens e usá-lo no orçamento e nas composições, ainda na V1. | Descrição, categoria, unidade e custo de referência; inclusão manual preservada. Copiar os valores, sem atualização retroativa. Manter fornecedor/markup no projeto e os demais fluxos financeiros separados. |
 
 A extração de fórmulas confirmou o comportamento observado de deduções,
 gross-up e rateio. Isso é evidência da planilha, não aprovação automática de

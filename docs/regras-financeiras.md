@@ -80,6 +80,45 @@ ponderada é contribuição total / vendas totais, não média simples das marge
 Ponto de equilíbrio = custos fixos / margem positiva. Sem margem positiva, não
 exibir um faturamento de equilíbrio finito. Simulações não alteram o realizado.
 
+## RN-010 — Composição de iluminação
+
+Origem: composição observada na planilha, necessidade reafirmada pelo SME e
+inclusão autorizada pelo usuário em 30/11/2026 (DEC-013).
+
+`subtotal do componente = quantidade × custo unitário do componente`
+
+`custo unitário do item = soma dos subtotais dos componentes`
+
+A quantidade do item multiplica a composição inteira. O markup do fornecedor e
+o desconto comercial são aplicados ao item, uma única vez, pelas regras já
+existentes. Componentes não são lançamentos adicionais nem custos duplicados.
+O detalhamento é interno; a proposta apresenta somente o item agrupado, como
+“Iluminação”.
+
+Quantidades fracionárias e zero são permitidas nos componentes. Cada subtotal é
+arredondado ao centavo antes da soma. Enquanto existir composição, o custo
+unitário do item é calculado e não pode divergir da soma registrada.
+
+No exemplo corrigido: suíte R$ 765,30; sala R$ 353,40; quarto R$ 294,90.
+O sensor do quarto não entra no cálculo da sala. Valores de referência são
+editáveis, não uma tabela obrigatória de preços.
+
+## RN-011 — Custos de referência do catálogo
+
+Origem: generalização proposta e autorizada pelo usuário para a V1 em 30/11/2026
+(DEC-014). O catálogo contém descrição, categoria, unidade e custo unitário.
+
+Ao selecionar um item, copiar nome, unidade e custo para o orçamento ou
+componente. As quantidades são informadas no projeto. Não há consulta ao preço do
+catálogo durante o cálculo de vendas, nem atualização retroativa por edição ou
+exclusão do cadastro. Novas inclusões usam a referência atual; a cópia pode ser
+editada sem alterar a referência.
+
+Unidade é um rótulo explícito para o custo e a quantidade; não converter entre
+metro, barra, unidade ou pacote. Categoria é organizacional e não altera impostos
+ou markup. Fornecedor e seu índice continuam definidos no item do orçamento,
+mesmo quando seus componentes foram copiados de referências diferentes.
+
 ## Convenções técnicas da V1
 
 Dinheiro em centavos inteiros. Cada imposto/comissão/antecipação é arredondado ao
@@ -93,3 +132,10 @@ incompatível com o divisor e não é aceito.
 
 Custos reais, arrecadação fiscal e resultado contábil não são comprovados por uma
 simulação. Essas convenções devem permanecer revisáveis com o uso pelo SME.
+
+O complemento continua no protótipo V1 (arquivo HTML 0.1.2), usando formato JSON 3.
+O importador também aceita os formatos 1 e 2: valida primeiro e preserva custos,
+preços, índices, condições, datas e composições existentes. Adiciona catálogo vazio
+e unidades não informadas; somente o formato 1 recebe composições vazias. Não
+deduz componentes pelo nome nem corrige valores antigos. Os novos JSONs exigem o
+HTML atualizado; os HTMLs 0.1.0 e 0.1.1 não os abrem.

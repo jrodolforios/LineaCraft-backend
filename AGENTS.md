@@ -21,5 +21,8 @@ CDNs, external assets, network requests, or runtime dependencies.
 Run focused financial/JSON tests with `node --test docs\prototipo\tests\prototype.test.cjs`.
 Use a real browser for changes affecting forms, downloads, printing or layout.
 Update directly affected requirements and examples with implementation changes.
+Preserve earlier V1 JSON values when evolving the format; never infer missing
+component prices or silently reprice an imported project.
+Catalog prices are copied into project records, never read live for repricing.
 Do not include raw audio, original spreadsheets, real client data or private
 guidance. Do not commit or push without explicit authorization.

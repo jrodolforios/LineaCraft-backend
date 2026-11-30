@@ -9,9 +9,28 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const context = vm.createContext({ structuredClone, console });
 vm.runInContext(script, context);
 const app = context.LineaCraft;
-const example = () => app.createExample();
+const example = () => {
+  const state = app.createExample();
+  // Keep the original V1 quote as a financial compatibility reference.
+  const roomLighting = state.projects[0].environments[1].items[1];
+  roomLighting.components = [];
+  roomLighting.unitCostCents = 41340;
+  return state;
+};
 const proposal = () => example().projects[0];
 const plain = value => JSON.parse(JSON.stringify(value));
+const legacyExample = (schema = 1) => {
+  const state = schema === 1 ? example() : app.createExample();
+  state.schemaVersion = schema;
+  state.appVersion = schema === 1 ? "0.1.0" : "0.1.1";
+  delete state.catalog;
+  state.projects.forEach(project => project.environments.forEach(env => env.items.forEach(item => {
+    delete item.unit;
+    if (schema === 1) delete item.components;
+    else item.components.forEach(part => { delete part.unit; });
+  })));
+  return state;
+};
 
 test("reproduces the reference sale with the approved anticipation formula", () => {
   const r = app.calculateProject(proposal());
@@ -141,7 +160,7 @@ test("the complete state survives a JSON round-trip", () => {
 
 test("invalid imports reject version, numeric strings, duplicate IDs and broken references", () => {
   for (const edit of [
-    s => { s.schemaVersion = 2; },
+    s => { s.schemaVersion = 999; },
     s => { s.projects[0].discountPct = "20"; },
     s => { s.clients[1].id = s.clients[0].id; },
     s => { s.projects[0].clientId = "missing"; },
@@ -172,4 +191,155 @@ test("financial contradictions fail explicitly rather than fabricating values", 
   p.payment.monthlyRatePct = 3;
   p.environments.forEach(env => { env.days = 0; });
   assert.throws(() => app.calculateProject(p), /dias/i);
+});
+
+test("the corrected fresh example has per-room lighting components and no duplicated sensor", () => {
+  const state = app.createExample(), p = state.projects[0];
+  const lights = p.environments.map(env => env.items[1]);
+  assert.deepEqual(plain(lights.map(item => item.unitCostCents)), [76530, 35340, 29490]);
+  assert.deepEqual(plain(lights.map(item => item.components.map(part => part.quantity))), [[2, 2, 2, 5], [1, 1, 1, 2], [1, 1, 1, 1]]);
+  const r = app.calculateProject(p);
+  assert.equal(r.goodsCostCents, 9841360);
+  assert.equal(r.listCents, 25756525);
+  assert.equal(r.saleCents, 20605220);
+  assert.equal(r.anticipationCents, 276313);
+  assert.equal(r.contributionCents, 4473386);
+  assert.doesNotThrow(() => app.validateState(state));
+});
+
+test("component and parent quantities flow through markup and discount exactly once", () => {
+  const state = app.createExample(), p = state.projects[0];
+  const item = p.environments[0].items[1], before = app.calculateProject(p);
+  item.components[0].quantity = 3;
+  item.unitCostCents = 82530;
+  let r = app.calculateProject(p);
+  assert.equal(r.goodsCostCents - before.goodsCostCents, 6000);
+  assert.equal(r.saleCents - before.saleCents, 12000);
+  assert.equal(r.environments[0].items[1].saleCents, 165060);
+  assert.equal(r.environments[0].items.length, p.environments[0].items.length);
+  item.quantity = 2;
+  r = app.calculateProject(p);
+  assert.equal(r.environments[0].items[1].costCents, 165060);
+  assert.equal(r.environments[0].items[1].saleCents, 330120);
+});
+
+test("fractional and zero component quantities round each subtotal to cents", () => {
+  const state = app.createExample(), item = state.projects[0].environments[0].items[1];
+  item.components = [
+    {id:"half-a", name:"A", unit:"un.", quantity:0.5, unitCostCents:1},
+    {id:"half-b", name:"B", unit:"un.", quantity:0.5, unitCostCents:1},
+    {id:"unused", name:"Sem uso", unit:"un.", quantity:0, unitCostCents:99999},
+  ];
+  item.unitCostCents = 2;
+  assert.doesNotThrow(() => app.validateState(state));
+  assert.equal(app.calculateProject(state.projects[0]).environments[0].items[1].costCents, 2);
+});
+
+test("legacy JSON conversion preserves all existing values, including closed sales", () => {
+  const old = legacyExample();
+  old.projects[0].status = "closed";
+  old.projects[0].closedDate = "2026-11-30";
+  const before = app.calculateProject(old.projects[0]);
+  const migrated = app.parseJSON(JSON.stringify(old));
+  const expected = structuredClone(old);
+  expected.schemaVersion = app.createExample().schemaVersion;
+  expected.appVersion = app.createExample().appVersion;
+  expected.catalog = [];
+  expected.projects.forEach(project => project.environments.forEach(env => env.items.forEach(item => { item.components = []; item.unit = ""; })));
+  assert.deepEqual(plain(migrated), plain(expected));
+  for (const [key, value] of Object.entries(before)) {
+    if (typeof value === "number") assert.equal(app.calculateProject(migrated.projects[0])[key], value, key);
+  }
+  assert.equal(migrated.projects[0].environments[1].items[1].unitCostCents, 41340);
+  assert.equal(migrated.projects[0].environments[1].items[1].components.length, 0);
+  assert.deepEqual(plain(app.parseJSON(JSON.stringify(migrated))), plain(migrated));
+});
+
+test("component imports reject broken totals, invalid rows and malformed legacy data", () => {
+  for (const edit of [
+    item => { item.unitCostCents++; },
+    item => { item.components[0].quantity = -1; },
+    item => { item.components[0].quantity = "2"; },
+    item => { item.components[0].unitCostCents = -100; },
+    item => { item.components[1].id = item.components[0].id; },
+    item => { item.components[0].extra = "unsupported"; },
+    item => { delete item.components; },
+    item => { item.components = Array.from({length:101}, (_, i) => ({id:"part-"+i, name:"Part", unit:"un.", quantity:0, unitCostCents:0})); },
+  ]) {
+    const state = app.createExample();
+    edit(state.projects[0].environments[0].items[1]);
+    assert.throws(() => app.parseJSON(JSON.stringify(state)), app.UserError);
+  }
+  const old = legacyExample();
+  old.projects[0].environments[0].items[1].components = [];
+  assert.throws(() => app.parseJSON(JSON.stringify(old)), app.UserError);
+});
+
+test("catalog copies are independent values for both direct items and components", () => {
+  const state = app.createExample(), p = state.projects[0], entry = state.catalog[0];
+  const direct = {...app.copyCatalogItem(entry, 2), supplierId:"light", components:[]};
+  const component = app.copyCatalogItem(entry, 1);
+  const before = app.calculateProject(p);
+  p.environments[0].items.push(direct);
+  const after = app.calculateProject(p);
+  assert.equal(after.goodsCostCents - before.goodsCostCents, 12000);
+  assert.equal(after.saleCents - before.saleCents, 24000);
+  entry.name = "Sensor atualizado";
+  entry.unit = "pacote";
+  entry.unitCostCents = 99999;
+  assert.equal(direct.name, "Sensor");
+  assert.equal(direct.unit, "un.");
+  assert.equal(direct.unitCostCents, 6000);
+  assert.equal(component.unitCostCents, 6000);
+  state.catalog = [];
+  p.status = "closed";
+  p.closedDate = "2026-11-30";
+  assert.doesNotThrow(() => app.validateState(state));
+  assert.equal(app.calculateProject(p).saleCents, after.saleCents);
+  assert.equal(app.calculateProject(p).contributionCents, after.contributionCents);
+});
+
+test("format 2 import preserves compositions and costs without inventing units or catalog entries", () => {
+  const old = legacyExample(2);
+  old.projects[0].status = "closed";
+  old.projects[0].closedDate = "2026-11-30";
+  const before = app.calculateProject(old.projects[0]);
+  const migrated = app.parseJSON(JSON.stringify(old));
+  const expected = structuredClone(old);
+  expected.schemaVersion = app.createExample().schemaVersion;
+  expected.appVersion = app.createExample().appVersion;
+  expected.catalog = [];
+  expected.projects.forEach(project => project.environments.forEach(env => env.items.forEach(item => {
+    item.unit = "";
+    item.components.forEach(part => { part.unit = ""; });
+  })));
+  assert.deepEqual(plain(migrated), plain(expected));
+  assert.equal(app.calculateProject(migrated.projects[0]).saleCents, before.saleCents);
+  assert.equal(app.calculateProject(migrated.projects[0]).contributionCents, before.contributionCents);
+  assert.equal(migrated.projects[0].environments[0].items[1].components.length, 4);
+});
+
+test("catalog and unit snapshots survive JSON round-trip", () => {
+  const state = app.createExample();
+  state.catalog.push({id:"glass-reference", name:"Espelho demonstrativo", category:"Vidros", unit:"m²", unitCostCents:113275});
+  state.ui.registrationTab = "catalog";
+  state.projects[0].environments[0].items[0].unit = "conjunto";
+  assert.deepEqual(plain(app.parseJSON(JSON.stringify(state))), plain(state));
+});
+
+test("catalog import rejects invalid prices, units, duplicated IDs and recursive compositions", () => {
+  for (const edit of [
+    state => { state.catalog[0].unitCostCents = -1; },
+    state => { state.catalog[0].unitCostCents = "60"; },
+    state => { state.catalog[0].category = ""; },
+    state => { state.catalog[0].unit = ""; },
+    state => { state.catalog[1].id = state.catalog[0].id; },
+    state => { state.catalog[0].components = []; },
+    state => { delete state.catalog; },
+    state => { state.projects[0].environments[0].items[0].unit = "x".repeat(41); },
+  ]) {
+    const state = app.createExample();
+    edit(state);
+    assert.throws(() => app.parseJSON(JSON.stringify(state)), app.UserError);
+  }
 });

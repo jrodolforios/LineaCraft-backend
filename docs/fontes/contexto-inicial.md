@@ -30,3 +30,21 @@ para a V1. Há células estáticas; não copiar limitações como requisitos.
 Respostas do SME confirmaram a natureza dos consumíveis, a proteção de repasses,
 as bases de comissão, imposto, despesas por gestor, ausência de margem mínima,
 validade e prazos comerciais. Detalhes admitidos estão em RN e DEC.
+
+## Complemento da iluminação — 30/11/2026
+
+No primeiro retorno de uso, o SME pediu a composição por material da aba de custos
+detalhados. A primeira V1 havia levado somente os custos agregados. O usuário
+autorizou completar esse fluxo ainda na V1.
+
+A conferência de F10 revelou `SUM(R9:R14)`: o intervalo da sala inclui R14,
+sensor do quarto, produzindo R$ 413,40 em vez dos R$ 353,40 dos seus componentes.
+DEC-013 autoriza a correção somente no exemplo novo, sem alterar JSONs existentes.
+
+## Generalização do cadastro — 30/11/2026
+
+Após o complemento de iluminação, o usuário propôs um cadastro reutilizável de
+itens e depois sua generalização para outros materiais. O recorte confirmado
+inclui categoria, unidade e custo de referência, com uso direto ou em composição,
+sem estoque ou regras financeiras genéricas. DEC-014 registra essa decisão do
+usuário; não atribuir a ele ou ao SME aprovação de um catálogo de produção.

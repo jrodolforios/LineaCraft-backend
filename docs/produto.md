@@ -22,6 +22,8 @@ são restrições da V1, não decisões da arquitetura do futuro backend.
 | RF-006 | Proposta ao cliente com ambientes, itens, valores, validade e prazos. | Não exibir custos de compra, RT, comissões, imposto interno, margem ou antecipação; impressão limpa. |
 | RF-007 | Exportar e importar todos os dados em JSON. | Recuperar cadastros, projetos, condições e navegação; rejeitar versão/formato inválido sem substituir dados. |
 | RF-008 | Um HTML autossuficiente e responsivo. | Abrir via arquivo local, sem CDN, fontes externas, backend ou conexão de rede. |
+| RF-009 | Compor a iluminação de cada ambiente por materiais, quantidades e custos unitários. | Somar os componentes no custo do item, aplicar markup/desconto uma única vez e manter apenas o item agrupado na proposta. Salvar/restaurar o detalhamento em JSON sem alterar automaticamente arquivos anteriores. |
+| RF-010 | Manter um catálogo genérico reutilizável de itens, ainda na V1. | Cadastrar, editar, excluir, buscar e filtrar descrição, categoria, unidade e custo de referência. Copiar itens para orçamento ou composição, preservando a inclusão manual e os valores já registrados. |
 
 ## Limites
 
@@ -43,3 +45,42 @@ modelo contábil definitivo.
 O orçamento-base usa os valores fornecidos, com nomes fictícios. O histórico usa
 os quatro valores de venda/margem demonstrados, com custos e datas sintéticos.
 Prazos exemplificativos e padrões numéricos não são regras universais.
+
+## Complemento da V1 — composição de iluminação
+
+Necessidade apontada pelo SME e encaminhada pelo usuário em 30/11/2026:
+sensores, fitas de LED, fontes e perfis precisam ser calculados no protótipo,
+sem depender de outra planilha. O primeiro HTML tinha somente o total agregado;
+esse detalhamento é uma omissão corrigida ainda na V1, não uma versão de produto V2.
+
+Em cada ambiente, “+ Composição” inicia a composição. “Editar composição” altera
+o detalhamento de um item existente; “Compor custo” permite detalhar um custo
+manual. As alterações só entram no projeto ao aplicar. Vendas fechadas permitem
+consulta, não edição financeira sem reabertura.
+
+O exemplo novo corrige a iluminação da sala para R$ 353,40, por autorização do
+usuário (DEC-013). JSONs anteriores preservam inclusive os R$ 413,40 e continuam
+como custos manuais até uma edição explícita. Não há atualização automática de
+preços entre projetos: os valores ficam no item.
+
+## Complemento da V1 — catálogo genérico
+
+Escopo confirmado pelo usuário em 30/11/2026 (DEC-014). Em vez de restringir o
+cadastro à iluminação, usar “Cadastros → Catálogo de itens” para materiais e
+serviços. Campos: descrição, categoria, unidade e custo de referência. Categoria
+serve para organizar e filtrar; não define cálculos.
+
+Em cada ambiente, “Do catálogo” prepara um item de orçamento, exigindo a escolha
+do fornecedor no projeto. “+ Composição” permite adicionar componentes do catálogo
+e componentes manuais. “+ Item manual” continua disponível.
+
+Nome, unidade e custo são copiados ao selecionar, não vinculados financeiramente
+ao catálogo. Alterar ou excluir a referência não modifica inclusões anteriores,
+mesmo em propostas abertas. Novas inclusões usam os valores atuais. A cópia pode
+ser ajustada explicitamente sem alterar o cadastro. Não existe composição
+recursiva, controle de estoque, compras ou conversão automática de unidades.
+
+Fornecedor e markup permanecem no item do projeto. Viagem, consumíveis de montagem,
+impostos e comissões continuam em seus fluxos específicos, sem generalização.
+O JSON guarda o catálogo e as cópias nos projetos. Arquivos anteriores são
+preservados; não há extração automática de um catálogo a partir das composições.

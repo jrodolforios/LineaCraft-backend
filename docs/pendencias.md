@@ -20,7 +20,16 @@
 | Q-009 | Imposto sobre total vendido após desconto, com repasses. | DEC-010, RN-007 |
 | Q-010 | Não existe margem mínima. | DEC-010, RN-009 |
 | Q-011 | Proposta precisa de validade e prazos de entrega/montagem. | DEC-011, RF-006 |
+| Q-012 | O total da sala incluía indevidamente o sensor do quarto. O usuário autorizou corrigir o exemplo novo, preservando arquivos anteriores. | DEC-013, RN-010, CT-007/008 |
+| Q-013 | O usuário decidiu usar um catálogo genérico, não apenas um cadastro de iluminação. Preços são copiados e não recalculam inclusões anteriores. | DEC-014, RF-010, RN-011 |
 
 O pedido original de o SME refazer três cenários foi retirado: os cálculos de
 referência cabem ao agente. A conferência de intenção pelo SME ocorre com
 exemplos concretos, sem exigir que ele produza resultados matemáticos abstratos.
+
+O primeiro retorno de uso identificou a falta da composição de iluminação.
+RF-009 registra a correção dentro da V1; Q-003 permanece aberta para a análise
+continuada pelo SME, sem presumir aprovação de todos os demais fluxos.
+
+O catálogo genérico foi autorizado depois pelo usuário como complemento da mesma
+V1. Isso não significa aprovação do novo fluxo pelo SME; Q-003 continua aberta.
