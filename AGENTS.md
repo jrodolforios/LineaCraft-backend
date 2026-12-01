@@ -24,5 +24,8 @@ Update directly affected requirements and examples with implementation changes.
 Preserve earlier V1 JSON values when evolving the format; never infer missing
 component prices or silently reprice an imported project.
 Catalog prices are copied into project records, never read live for repricing.
+Autosave writes only to an authorized working file. Serialize writes, confirm
+completion, and pause on errors or detected external changes; never silently
+fall back to browser-only persistence or overwrite a conflicting file.
 Do not include raw audio, original spreadsheets, real client data or private
 guidance. Do not commit or push without explicit authorization.

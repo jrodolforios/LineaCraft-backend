@@ -48,3 +48,19 @@ itens e depois sua generalização para outros materiais. O recorte confirmado
 inclui categoria, unidade e custo de referência, com uso direto ou em composição,
 sem estoque ou regras financeiras genéricas. DEC-014 registra essa decisão do
 usuário; não atribuir a ele ou ao SME aprovação de um catálogo de produção.
+
+## Retorno visual do SME — encaminhado em 01/12/2026
+
+A imagem encaminhada pede valores de negociação/entrada com separador de milhar,
+mudança no card após cobrir custos fixos e totais ao final da tabela de vendas.
+A menção a “lucro líquido” foi tratada como pergunta de negócio, não como alteração
+automática de conceito. Após o esclarecimento, o usuário escolheu “Resultado
+estimado do mês”. Ver DEC-015/016.
+
+## Salvamento automático — 01/12/2026
+
+O usuário propôs retomar o trabalho e salvar a cada ação. Foram diferenciadas uma
+cópia JSON no navegador e a regravação do arquivo original no computador. Ele
+escolheu explicitamente a segunda alternativa. A implementação usa permissão do
+navegador e IndexedDB para a referência nativa; não atribuir ao `localStorage`
+capacidade de guardar permissões ou sobrescrever arquivos. Ver DEC-017.

@@ -137,6 +137,64 @@ Selecionar um item para o orçamento deve permitir cancelar ou ajustar a cópia
 antes de incluí-la. Os fluxos manuais permanecem disponíveis com catálogo vazio.
 Verificar catálogo, seletor e editor em desktop e largura de celular.
 
+## CT-012 — Entrada monetária brasileira
+
+Preço negociado `210000` deve aparecer como `210.000,00` ao sair do campo;
+entrada `155.000,00` deve permanecer assim. O JSON guarda respectivamente
+21.000.000 e 15.500.000 centavos, sem formatação. Colar `R$ 210.000,45` e digitar
+`155000.05` devem preservar os respectivos centavos ao salvar/carregar.
+
+Catálogo, custos fixos, consumíveis, viagem, itens e componentes usam o mesmo
+padrão. A composição continua atualizando seus totais durante a edição.
+Rejeitar negativos, notação exponencial, agrupamento incorreto e mais de duas
+casas decimais. Um campo monetário inválido não pode ser salvo nem substituir o
+último valor válido do projeto. Cancelar uma edição de modal inválida deve
+preservar o projeto e permitir salvar os dados atuais.
+
+## CT-013 — Card e rodapé mensal
+
+Com as quatro vendas fechadas do exemplo: total de vendas R$ 129.000,00 e
+contribuição R$ 25.720,00. Mostrar esses valores no rodapé e margem ponderada
+19,94%. Não contar a proposta em negociação.
+
+Com custos fixos R$ 25.720,01, mostrar “Falta cobrir” de R$ 0,01.
+Com R$ 25.720,00, mostrar “Ponto de equilíbrio” de R$ 0,00.
+Com R$ 25.719,99, mostrar “Resultado estimado do mês” de R$ 0,01.
+Com R$ 20.000,00, mostrar resultado estimado de R$ 5.720,00 e a ressalva de que
+não é lucro líquido contábil. Um mês sem vendas permanece sem linhas fictícias.
+
+## CT-014 — Arquivo de trabalho e retomada
+
+Primeira abertura sem referência: modal obrigatório para criar/abrir JSON ou
+escolher explicitamente modo manual. Cancelar o seletor não pode apagar dados.
+Criar deve gravar o JSON inicial; abrir deve validar o conteúdo antes de adotá-lo.
+Guardar somente a referência nativa no navegador, não usá-la como prova de
+permissão permanente.
+
+Editar um cadastro sem aplicar: arquivo inalterado. Aplicar e alterar preço/
+entrada: gravar os snapshots em ordem, com centavos preservados e sem download
+manual. Reabrir a página deve recuperar o conteúdo atual do arquivo. Quando a
+permissão expirar, pedir retomada por uma ação explícita. Negar não deve substituir
+o arquivo por dados de demonstração.
+
+## CT-015 — Falhas, conflitos e cópias
+
+Revogar permissão ou falhar a escrita: indicar pausa, manter edições na memória e
+não repetir automaticamente. Reautorizar explicitamente pode tentar novamente.
+Se o fechamento da escrita tiver resultado incerto, comparar o conteúdo antes
+de qualquer nova tentativa; não fazer uma regravação cega.
+
+Uma alteração externa ou de outra aba torna o snapshot anterior obsoleto. A
+próxima escrita deve pausar sem sobrescrevê-la. A exportação de cópia preserva os
+dados locais sem afirmar que o arquivo ativo foi salvo. “Salvar como” recupera o
+trabalho em destino diferente. Abrir outro arquivo inválido preserva o ativo.
+
+Falha ao guardar a referência em IndexedDB deve ser explícita, distinguindo-a de
+falha ao gravar o JSON. Navegador sem API oferece modo manual, nunca um autosave
+falso. O bloqueio entre abas não é uma transação contra programas externos: uma
+alteração depois da conferência e antes do commit ainda pode ocorrer. Orientar a
+não editar o JSON em paralelo e manter backups.
+
 ## Evidência da entrega inicial — 30/11/2026
 
 Os testes financeiros/JSON passaram no Node. No Chrome desktop headless em
@@ -199,3 +257,59 @@ físico nem validação deste complemento pelo SME.
 
 SHA-256 do HTML verificado:
 `b695d69bc34b18f63e8daba0cc59d0c1b771e53ca856e63701d30116df219b43`.
+
+## Evidência dos ajustes visuais do SME — 01/12/2026
+
+Os testes financeiros/JSON cobriram valores monetários agrupados e sem
+agrupamento, centavos, separadores inválidos e resultados mensais de um centavo
+abaixo, iguais ou acima dos custos fixos. Os cálculos anteriores permaneceram
+com seus resultados.
+
+No Chrome desktop headless em Windows, offline, preço `210.000,00` e entrada
+`155.000,00` foram editados e exportados com os centavos corretos. Colagem com
+prefixo de moeda, decimais não agrupados e download/importação reais preservaram
+valores fracionários. Campos inválidos foram sinalizados e impediram exportação.
+Custos dos itens, viagem, componentes, catálogo, custos fixos e padrões também
+foram exercitados; cancelar um modal inválido não bloqueou o salvamento.
+
+Um JSON gerado pelo HTML 0.1.2 arquivado foi carregado e exportado sem alterar
+nenhum campo. O rodapé somou R$ 129.000 em vendas e R$ 25.720 em contribuição,
+com margem ponderada de 19,94%. Os três estados do card mensal e um mês vazio
+foram conferidos. Viewports de 1440, 768 e 390 pixels mantiveram valores e totais
+sem overflow horizontal da página, e o PDF preservou os preços/entrada da
+proposta. Não houve erros JavaScript ou requisições HTTP. Não houve teste em
+telefone físico nem publicação na web.
+
+SHA-256 do HTML verificado:
+`8afca86067b57e18a8da5e6a684aafbe331532a84638fda6b1ee2582c30d97a6`.
+
+## Evidência do arquivo de trabalho automático — 01/12/2026
+
+Os testes de gravação cobriram serialização de snapshots, falha de permissão,
+alterações externas, disputa entre escritores, limite UTF-8 e confirmação perdida
+no fechamento. Nenhuma falha pode afirmar que um snapshot foi salvo ou disparar
+uma sobrescrita cega.
+
+No Chrome desktop headless em Windows, foram usados arquivos reais do sistema de
+arquivos privado do navegador (OPFS), streams de escrita, IndexedDB com clonagem de
+handles, reload e Web Locks entre duas abas. A página foi servida por um helper
+temporário em localhost, encerrado ao final. O seletor nativo do sistema
+operacional e as respostas de permissão foram substituídos no cenário
+automatizado. Portanto, essa evidência não comprova o diálogo de escolha ou as
+políticas de acesso de uma pasta real do usuário: Q-016 permanece aberta.
+
+Foram exercitados criação inicial, cancelamento de seletor, restauração,
+permissão negada/renovada, alterações sucessivas, rascunho cancelado e recuperação
+em outro arquivo. Falha de escrita pausou novas tentativas; mudança externa e
+outra aba não foram sobrescritas. “Salvar como” recusou o próprio arquivo ativo.
+Exportar backup preservou a memória sem ocultar o conflito. Um JSON futuro não
+substituiu o trabalho, e falha no armazenamento da referência foi distinguida de
+falha na gravação. Modo manual funcionou com as APIs de seleção indisponíveis.
+
+Modal e ações foram conferidos em viewports de 1440 e 390 pixels, sem overflow
+horizontal. Não houve erros JavaScript ou requisições para serviços externos.
+Não houve teste em telefone físico, seleção nativa de arquivo no computador do
+usuário ou publicação web.
+
+SHA-256 do HTML verificado:
+`ebbd6229e3c881670d33707946b2ba507eb395ad1be268f928887077ab7ee4b8`.

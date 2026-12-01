@@ -119,11 +119,35 @@ metro, barra, unidade ou pacote. Categoria é organizacional e não altera impos
 ou markup. Fornecedor e seu índice continuam definidos no item do orçamento,
 mesmo quando seus componentes foram copiados de referências diferentes.
 
+## RN-012 — Resultado estimado do mês e totais
+
+Origem: retorno do SME encaminhado em 01/12/2026 e rótulo positivo escolhido pelo
+usuário no mesmo dia (DEC-015/016).
+
+`resultado estimado = contribuição das vendas fechadas no mês − custos fixos informados`
+
+Resultado negativo: mostrar “Falta cobrir” e seu valor absoluto. Exatamente zero:
+“Ponto de equilíbrio”. Resultado positivo: “Resultado estimado do mês” e a
+diferença positiva, esclarecendo que não é lucro líquido contábil. Não alterar as
+despesas admitidas, que incluem retirada do sócio e empréstimos.
+
+O rodapé “Total do mês” soma as vendas e contribuições dos mesmos projetos da
+tabela, sem incluir propostas ou vendas de outro mês. A margem total é ponderada
+pelos valores vendidos (RN-009), não uma média simples dos percentuais.
+
 ## Convenções técnicas da V1
 
 Dinheiro em centavos inteiros. Cada imposto/comissão/antecipação é arredondado ao
 centavo. Rateios e parcelas distribuem o restante pelo maior resíduo, com desempate
 pela ordem, conservando o total. Diferenças subcentavo do Excel são esperadas.
+
+Campos monetários usam agrupamento brasileiro e duas casas (`210.000,00`).
+Digitação sem agrupamento (`210000`, `210000,50`) e decimal não agrupado com
+ponto (`210000.50`) são aceitos; `210.000` significa duzentos e dez mil reais.
+O formato com vírgula e mais de duas casas ou agrupamento incorreto é rejeitado,
+sem arredondar silenciosamente nem remover separadores arbitrários. Converter
+diretamente as partes inteira/fracionária para centavos. A exibição não modifica
+o formato numérico do JSON nem as regras de arredondamento dos cálculos.
 
 Preço total informado redistribui o valor comercial proporcionalmente aos preços
 base, mantendo repasses. Se superar o preço base, a apresentação identifica
@@ -133,9 +157,13 @@ incompatível com o divisor e não é aceito.
 Custos reais, arrecadação fiscal e resultado contábil não são comprovados por uma
 simulação. Essas convenções devem permanecer revisáveis com o uso pelo SME.
 
-O complemento continua no protótipo V1 (arquivo HTML 0.1.2), usando formato JSON 3.
+O complemento continua no protótipo V1 (arquivo HTML 0.1.4), usando formato JSON 3.
 O importador também aceita os formatos 1 e 2: valida primeiro e preserva custos,
 preços, índices, condições, datas e composições existentes. Adiciona catálogo vazio
 e unidades não informadas; somente o formato 1 recebe composições vazias. Não
 deduz componentes pelo nome nem corrige valores antigos. Os novos JSONs exigem o
 HTML atualizado; os HTMLs 0.1.0 e 0.1.1 não os abrem.
+
+O salvamento automático não altera as regras financeiras ou os centavos do
+arquivo: grava o estado aplicado no JSON escolhido. Rascunhos de formulários e
+entradas inválidas não se tornam valores financeiros persistidos.

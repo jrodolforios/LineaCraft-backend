@@ -1,7 +1,8 @@
 # Produto e protótipo V1
 
-Estado: escopo confirmado pelo usuário em 30/11/2026. Regras financeiras
-confirmadas pelo SME são mantidas em `regras-financeiras.md`.
+Estado: escopo inicial confirmado pelo usuário em 30/11/2026, com complementos
+datados em `decisoes.md`. Regras financeiras confirmadas pelo SME são mantidas em
+`regras-financeiras.md`.
 
 ## Objetivo
 
@@ -24,6 +25,9 @@ são restrições da V1, não decisões da arquitetura do futuro backend.
 | RF-008 | Um HTML autossuficiente e responsivo. | Abrir via arquivo local, sem CDN, fontes externas, backend ou conexão de rede. |
 | RF-009 | Compor a iluminação de cada ambiente por materiais, quantidades e custos unitários. | Somar os componentes no custo do item, aplicar markup/desconto uma única vez e manter apenas o item agrupado na proposta. Salvar/restaurar o detalhamento em JSON sem alterar automaticamente arquivos anteriores. |
 | RF-010 | Manter um catálogo genérico reutilizável de itens, ainda na V1. | Cadastrar, editar, excluir, buscar e filtrar descrição, categoria, unidade e custo de referência. Copiar itens para orçamento ou composição, preservando a inclusão manual e os valores já registrados. |
+| RF-011 | Exibir e editar valores monetários no padrão brasileiro. | Preço negociado e entrada aparecem como `210.000,00` e `155.000,00`. Aplicar o mesmo padrão a custos, catálogo e componentes, sem alterar os centavos do JSON. Rejeitar entradas inválidas explicitamente. |
+| RF-012 | Apresentar totais mensais e o resultado estimado após custos fixos. | Totalizar vendas fechadas e contribuição no rodapé da tabela. Card mostra “Falta cobrir”, “Ponto de equilíbrio” ou “Resultado estimado do mês”, conforme RN-012, sem chamar o excedente de lucro líquido contábil. |
+| RF-013 | Gravar automaticamente o trabalho em um JSON escolhido pelo usuário no computador. | Pedir criação/abertura no primeiro acesso, guardar a referência e tentar retomar nas próximas aberturas. Serializar alterações aplicadas, indicar salvando/salvo/falha e não sobrescrever alterações externas detectadas. Manter cópia de segurança exportável e modo manual explícito quando necessário. |
 
 ## Limites
 
@@ -35,7 +39,9 @@ Custos fixos são valores recorrentes cadastrados, usados no mês selecionado;
 histórico de versões desses custos por competência não está implementado.
 Viagem é informada pelo custo total estimado; a V1 não reproduz o cálculo
 detalhado por veículo, hospedagem ou pessoa da aba original.
-O estado está em memória: somente exportar JSON persiste o trabalho fora da página.
+O estado ativo fica em memória e, quando autorizado, é gravado automaticamente
+no JSON de trabalho. No modo manual, somente exportar uma cópia persiste o
+trabalho fora da página.
 Vendas fechadas preservam índices e taxas; reabrir permite editar e remove a venda
 do realizado até novo fechamento. Esse fluxo é uma proteção do protótipo, não um
 modelo contábil definitivo.
@@ -84,3 +90,43 @@ Fornecedor e markup permanecem no item do projeto. Viagem, consumíveis de monta
 impostos e comissões continuam em seus fluxos específicos, sem generalização.
 O JSON guarda o catálogo e as cópias nos projetos. Arquivos anteriores são
 preservados; não há extração automática de um catálogo a partir das composições.
+
+## Ajustes visuais do SME — 01/12/2026
+
+Retorno encaminhado por imagem pelo usuário: separador de milhar nos campos de
+preço/entrada, identificação do resultado positivo e total ao final das vendas.
+DEC-015 admite a apresentação monetária e os totais. DEC-016 registra o nome
+“Resultado estimado do mês” escolhido pelo usuário após esclarecer a diferença
+em relação a lucro líquido contábil.
+
+A formatação ocorre ao confirmar ou sair do campo, sem movimentar o cursor a
+cada tecla. Aceita digitação sem agrupamento e preserva centavos; as quantidades,
+taxas e percentuais continuam numéricos. O JSON permanece no formato 3, com
+dinheiro em centavos inteiros e sem revisão dos preços anteriores.
+
+## Arquivo de trabalho — 01/12/2026
+
+O usuário escolheu regravar um arquivo JSON no computador (DEC-017), em vez de
+manter somente uma cópia no armazenamento do navegador.
+
+Na inicialização, procurar a referência em IndexedDB e conferir a permissão.
+Com acesso concedido, ler e validar o arquivo atual, não uma cópia antiga. Se não
+houver referência ou a permissão precisar de intervenção, mostrar o modal.
+Criar um JSON grava inicialmente o estado exibido; abrir um existente lê seus
+dados antes de ativá-lo. Arquivo inválido não substitui o trabalho em memória.
+
+O autosave abrange mudanças já aplicadas a cadastros, projetos, condições e
+navegação. Rascunhos em formulário aguardam “Aplicar”; campos diretos aguardam
+confirmação/saída do campo. Operações em sequência não podem gravar snapshots em
+ordem inversa. O status só indica salvo depois da conclusão da gravação.
+
+Falha de permissão, leitura ou escrita pausa o autosave, preserva a memória e
+oferece reautorização, exportação de cópia ou outro arquivo. “Salvar como” exige
+um destino diferente do ativo. Não há gravação silenciosa em um arquivo não
+escolhido. Navegadores sem suporte oferecem modo manual claramente identificado.
+
+O fluxo requer File System Access API em contexto seguro e foi projetado para
+Chrome/Edge desktop. Permissões podem expirar entre sessões. Referência persistida
+não garante permissão permanente. Não há colaboração multiusuário: abas do mesmo
+endereço usam Web Locks e conferência do conteúdo antes da escrita. Programas
+externos não participam desse bloqueio; não editar o arquivo simultaneamente.

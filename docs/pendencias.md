@@ -8,6 +8,7 @@
 | Q-002 | Conhecer demais planilhas e priorizar o produto definitivo com o SME. | A V1 não fecha o escopo do sistema. |
 | Q-003 | Validar apresentação e cenários reais pelo uso do protótipo. | Feedback de descoberta, não aprovação presumida. |
 | Q-004 | Confirmar convenções de arredondamento, reabertura e histórico para o sistema definitivo. | Convenções técnicas da V1 estão descritas em RN e RF; não são especificação contábil. |
+| Q-016 | Confirmar no Chrome/Edge do usuário o diálogo nativo, a permissão e a retomada do JSON escolhido no computador. | A verificação automatizada usa arquivos reais do armazenamento do navegador, mas substitui o seletor e respostas de permissão do sistema. Não garante integração com toda política/navegador local. |
 
 ## Esclarecidas
 
@@ -22,6 +23,8 @@
 | Q-011 | Proposta precisa de validade e prazos de entrega/montagem. | DEC-011, RF-006 |
 | Q-012 | O total da sala incluía indevidamente o sensor do quarto. O usuário autorizou corrigir o exemplo novo, preservando arquivos anteriores. | DEC-013, RN-010, CT-007/008 |
 | Q-013 | O usuário decidiu usar um catálogo genérico, não apenas um cadastro de iluminação. Preços são copiados e não recalculam inclusões anteriores. | DEC-014, RF-010, RN-011 |
+| Q-014 | Em 01/12/2026 o usuário escolheu chamar o excedente de contribuição sobre os custos fixos de “Resultado estimado do mês”, não de lucro líquido contábil. | DEC-016, RF-012, RN-012 |
+| Q-015 | O autosave deve regravar um arquivo escolhido pelo usuário, não apenas guardar um JSON no navegador. | DEC-017, RF-013 |
 
 O pedido original de o SME refazer três cenários foi retirado: os cálculos de
 referência cabem ao agente. A conferência de intenção pelo SME ocorre com

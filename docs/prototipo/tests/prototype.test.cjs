@@ -6,7 +6,7 @@ const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-const context = vm.createContext({ structuredClone, console });
+const context = vm.createContext({ structuredClone, console, TextEncoder });
 vm.runInContext(script, context);
 const app = context.LineaCraft;
 const example = () => {
@@ -119,6 +119,7 @@ test("monthly totals include only closed sales in their closing month", () => {
   assert.equal(r.contributionCents, 2572000);
   assert.equal(r.fixedCents, 8000000);
   assert.equal(r.gapCents, 5428000);
+  assert.equal(r.resultCents, -5428000);
   s.projects[0].status = "closed";
   s.projects[0].closedDate = "2026-12-01";
   assert.equal(app.monthlySummary(s, "2026-11").salesCents, r.salesCents);
@@ -342,4 +343,161 @@ test("catalog import rejects invalid prices, units, duplicated IDs and recursive
     edit(state);
     assert.throws(() => app.parseJSON(JSON.stringify(state)), app.UserError);
   }
+});
+
+test("Brazilian monetary editing preserves cent amounts and accepts ungrouped values", () => {
+  for (const [input, cents] of [
+    ["210.000,00", 21000000],
+    ["155.000,00", 15500000],
+    ["210000", 21000000],
+    ["210.000", 21000000],
+    ["210000,5", 21000050],
+    ["210000.50", 21000050],
+    ["R$\u00a01.234,56", 123456],
+    ["68.40", 6840],
+    ["0,01", 1],
+    ["0", 0],
+    ["1.000.000.000,00", 100000000000],
+  ]) {
+    assert.equal(app.parseMoneyInput(input), cents, input);
+    assert.equal(app.parseMoneyInput(app.moneyInputValue(cents)), cents, input);
+  }
+  assert.equal(app.moneyInputValue(21000000), "210.000,00");
+  assert.equal(app.moneyInputValue(15500000), "155.000,00");
+});
+
+test("invalid monetary editing is rejected instead of losing cents or misreading separators", () => {
+  for (const input of ["", " ", "-1,00", "+1,00", "1e3", "Infinity", "1,234", "0.001", "1.23.456,78", "1,234.56", "1 000,00", "1234.567,89", "R$ R$ 1,00", "1.000.000.000,01"]) {
+    assert.throws(() => app.parseMoneyInput(input), app.UserError, input);
+  }
+});
+
+test("monthly result distinguishes missing coverage, exact break-even and a one-cent surplus", () => {
+  const state = app.createExample();
+  state.settings.fixedCosts = [{id:"threshold", name:"Custos mensais", amountCents:2572001}];
+  let r = app.monthlySummary(state, "2026-11");
+  assert.equal(r.resultCents, -1);
+  assert.equal(r.gapCents, 1);
+  state.settings.fixedCosts[0].amountCents--;
+  r = app.monthlySummary(state, "2026-11");
+  assert.equal(r.resultCents, 0);
+  assert.equal(r.gapCents, 0);
+  assert.equal(r.surplusCents, 0);
+  state.settings.fixedCosts[0].amountCents--;
+  r = app.monthlySummary(state, "2026-11");
+  assert.equal(r.resultCents, 1);
+  assert.equal(r.surplusCents, 1);
+  assert.equal(r.salesCents, 12900000);
+  assert.equal(r.contributionCents, 2572000);
+  assert.equal(r.marginPct, 2572000 / 12900000 * 100);
+});
+
+function workingFile(initial = "") {
+  const file = {text:initial, writes:[], active:0};
+  file.handle = {
+    name:"work.json",
+    async getFile() { const text = file.text; return {text:async () => text}; },
+    async createWritable() {
+      assert.equal(file.active, 0, "writes must be serialized");
+      file.active++;
+      let staged;
+      return {
+        async write(text) { staged = text; },
+        async close() { file.text = staged; file.writes.push(staged); file.active--; },
+        async abort() { file.active = 0; },
+      };
+    },
+  };
+  return file;
+}
+
+test("automatic file writes are serialized and capture each applied snapshot", async () => {
+  const file = workingFile();
+  const writer = new app.WorkingFileWriter(file.handle, "");
+  const state = app.createExample();
+  state.projects[0].name = "Primeira alteração";
+  const first = writer.save(state);
+  state.projects[0].name = "Segunda alteração";
+  const second = writer.save(state);
+  state.projects[0].name = "Ainda não solicitada";
+  await Promise.all([first, second]);
+  assert.equal(file.writes.length, 2);
+  assert.equal(JSON.parse(file.writes[0]).projects[0].name, "Primeira alteração");
+  assert.equal(JSON.parse(file.text).projects[0].name, "Segunda alteração");
+  assert.equal(writer.savedSnapshot, JSON.stringify(JSON.parse(file.text)));
+});
+
+test("external file changes stop automatic writes without replacing the external data", async () => {
+  const file = workingFile("original");
+  const writer = new app.WorkingFileWriter(file.handle, "original");
+  file.text = "alteração externa";
+  await assert.rejects(writer.save(app.createExample()), /alterado fora desta aba/);
+  assert.equal(file.text, "alteração externa");
+  assert.equal(file.writes.length, 0);
+  assert.equal(writer.savedSnapshot, null);
+});
+
+test("write permission failures pause all queued writes until an explicit retry", async () => {
+  const file = workingFile("original");
+  const denied = new Error("Permission denied");
+  denied.name = "NotAllowedError";
+  let attempts = 0;
+  const create = file.handle.createWritable;
+  file.handle.createWritable = async () => { attempts++; throw denied; };
+  const writer = new app.WorkingFileWriter(file.handle, "original");
+  const results = await Promise.allSettled([writer.save(app.createExample()), writer.save(app.createExample())]);
+  assert.ok(results.every(result => result.status === "rejected"));
+  assert.equal(attempts, 1);
+  assert.equal(file.text, "original");
+  assert.equal(writer.savedSnapshot, null);
+  file.handle.createWritable = create;
+  writer.failure = null;
+  await writer.save(app.createExample());
+  assert.equal(file.writes.length, 1);
+});
+
+test("a lost close acknowledgement never causes a blind rewrite", async () => {
+  const file = workingFile("original");
+  const create = file.handle.createWritable;
+  file.handle.createWritable = async () => {
+    const stream = await create();
+    return {...stream, async close() { await stream.close(); throw new Error("Lost acknowledgement"); }};
+  };
+  const writer = new app.WorkingFileWriter(file.handle, "original");
+  const first = app.createExample();
+  first.projects[0].name = "Gravação de resultado incerto";
+  await assert.rejects(writer.save(first), /Lost acknowledgement/);
+  assert.equal(writer.savedSnapshot, null);
+  file.handle.createWritable = create;
+  writer.failure = null;
+  const next = app.createExample();
+  next.projects[0].name = "Não sobrescrever";
+  await assert.rejects(writer.save(next), /alterado fora desta aba/);
+  assert.equal(JSON.parse(file.text).projects[0].name, "Gravação de resultado incerto");
+  assert.equal(file.writes.length, 1);
+});
+
+test("two locked writers cannot overwrite each other's stale snapshot", async () => {
+  const file = workingFile("original");
+  let tail = Promise.resolve();
+  const lock = operation => { const task = tail.then(operation); tail = task.catch(() => {}); return task; };
+  const a = new app.WorkingFileWriter(file.handle, "original", lock);
+  const b = new app.WorkingFileWriter(file.handle, "original", lock);
+  const first = app.createExample(), second = app.createExample();
+  first.projects[0].name = "A";
+  second.projects[0].name = "B";
+  const results = await Promise.allSettled([a.save(first), b.save(second)]);
+  assert.equal(results[0].status, "fulfilled");
+  assert.equal(results[1].status, "rejected");
+  assert.equal(JSON.parse(file.text).projects[0].name, "A");
+  assert.equal(file.writes.length, 1);
+});
+
+test("the automatic file serializer enforces UTF-8 size before touching the file", () => {
+  const state = app.createExample();
+  state.projects[0].environments[0].items = Array.from({length:200}, (_, index) => ({
+    id:"large-item-"+index, name:"Material", unit:"un.", supplierId:"light", quantity:1, unitCostCents:100,
+    components:Array.from({length:100}, (_, part) => ({id:"part-"+part, name:"á".repeat(160), unit:"un.", quantity:1, unitCostCents:1})),
+  }));
+  assert.throws(() => app.serializeWorkingState(state), /5 MB/);
 });

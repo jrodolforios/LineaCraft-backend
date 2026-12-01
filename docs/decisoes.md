@@ -1,7 +1,8 @@
 # Decisões
 
-Todas datadas de 30/11/2026. Não confundir aprovação de escopo com implementação,
-commit, publicação ou validação end-to-end.
+DEC-001 a DEC-014 datadas de 30/11/2026; decisões posteriores indicam sua data.
+Não confundir aprovação de escopo com implementação, commit, publicação ou
+validação end-to-end.
 
 | ID | Decisão e origem | Motivo / limite |
 |---|---|---|
@@ -19,6 +20,10 @@ commit, publicação ou validação end-to-end.
 | DEC-012 | Usuário: documentação versionada orientada a agentes. | Separar fonte, hipótese, decisão e aceite; manter IDs e roteamento em AGENTS.md. |
 | DEC-013 | Usuário: acrescentar a composição de iluminação ainda na V1 e corrigir somente o exemplo novo da sala para R$ 353,40. | Omissão identificada no uso pelo SME. Preservar os valores dos JSONs já salvos, inclusive propostas e vendas com R$ 413,40 de iluminação na sala. Não completar componentes automaticamente. |
 | DEC-014 | Usuário: generalizar o catálogo de itens e usá-lo no orçamento e nas composições, ainda na V1. | Descrição, categoria, unidade e custo de referência; inclusão manual preservada. Copiar os valores, sem atualização retroativa. Manter fornecedor/markup no projeto e os demais fluxos financeiros separados. |
+| DEC-015 | 01/12/2026 — SME solicitou formatação monetária brasileira e total ao final das vendas; usuário autorizou os ajustes. | Padronizar campos monetários e totalizar vendas/contribuição do mês, sem mudar os valores do JSON. |
+| DEC-016 | 01/12/2026 — Usuário escolheu “Resultado estimado do mês” para o card positivo. | Após esclarecer que contribuição menos custos fixos informados não necessariamente é lucro líquido contábil. Manter “Falta cobrir” no negativo e “Ponto de equilíbrio” no zero. |
+| DEC-017 | 01/12/2026 — Usuário escolheu regravar automaticamente um arquivo JSON no computador. | Não apenas salvar uma cópia em localStorage. Usar seleção/permissão nativa, referência em IndexedDB e gravação serial de alterações aplicadas, com retomada e falhas explícitas. Preservar backup manual e identificar ambientes sem suporte. |
+| DEC-018 | 01/12/2026 — Usuário autorizou tornar o repositório atual público e publicar o protótipo no GitHub Pages. | Substitui a intenção anterior de manter este repositório privado. Código, documentação, testes e histórico ficam públicos no GitHub; o artefato do site contém somente o HTML. JSONs de trabalho continuam locais. |
 
 A extração de fórmulas confirmou o comportamento observado de deduções,
 gross-up e rateio. Isso é evidência da planilha, não aprovação automática de

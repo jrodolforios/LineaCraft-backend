@@ -45,8 +45,48 @@ JSON exportado contém custos internos: é arquivo de trabalho, não proposta ao
 cliente. A proposta tem uma visualização própria e pode ser impressa em PDF.
 Áudios, planilhas originais e dados identificáveis não pertencem ao repositório.
 
-O HTML atualizado (0.1.2, ainda V1) grava JSON no formato 3, com catálogo e unidades.
+O HTML atualizado (0.1.4, ainda V1) grava JSON no formato 3, com catálogo e unidades.
 Também carrega os formatos 1 e 2 sem modificar os valores anteriores nem inventar
 composições, unidades ou preços. Nesses arquivos, o catálogo começa vazio e as
-unidades ficam não informadas. Os HTMLs anteriores não carregam o novo formato:
-usar o arquivo atualizado para continuar o levantamento.
+unidades ficam não informadas. Os HTMLs 0.1.0/0.1.1 não carregam o formato 3;
+os arquivos da 0.1.2 permanecem compatíveis sem migração. Usar o HTML atualizado
+para os ajustes de apresentação solicitados pelo SME.
+
+## Arquivo de trabalho e salvamento automático
+
+Em Chrome/Edge desktop compatível, o usuário escolhe um JSON pelo seletor nativo e
+autoriza a gravação. Na primeira abertura, o modal permite criar o arquivo a
+partir do estado inicial ou abrir um JSON existente. Cada alteração aplicada é
+gravada no arquivo escolhido; formulários ainda não aplicados não são enviados.
+
+A referência ao arquivo fica em IndexedDB, não em `localStorage`: referências
+nativas não são JSON serializável. A próxima abertura tenta retomar o arquivo,
+pedindo uma nova autorização quando necessário. Limpar os dados do navegador ou
+mudar de navegador/endereço pode exigir selecionar novamente o JSON, mas não
+apaga o arquivo no computador. Não há upload de dados ou sincronização.
+
+“Exportar cópia JSON” mantém o backup manual. “Arquivo de trabalho” permite
+reautorizar, abrir outro arquivo ou salvar o trabalho como outro JSON. Falhas e
+alterações externas pausam a gravação; manter a aba aberta e preservar uma cópia
+antes de recarregar. Onde a API não estiver disponível, o modo manual exige opção
+explícita. O diálogo nativo/permissões do sistema precisam de confirmação no
+navegador real do usuário; os limites da verificação estão em `validacao.md`.
+
+## Publicação no GitHub Pages
+
+Endereço do protótipo: <https://jrodolforios.github.io/LineaCraft-backend/>.
+
+O workflow `.github\workflows\publish-prototype.yml` publica somente
+`docs\prototipo\index.html` na raiz do site. Documentação, testes e arquivos JSON
+de usuários não fazem parte do artefato publicado.
+
+Atualizações na `main` que alterem o HTML, seus testes ou o workflow executam os
+cenários financeiros/JSON e publicam o site. Também há execução manual pelo
+GitHub Actions. A publicação não transforma o protótipo em sistema de produção.
+
+O usuário autorizou tornar o repositório atual público (DEC-018). Portanto, a
+documentação, os testes e o histórico são acessíveis no GitHub, mesmo não fazendo
+parte do site. Não incluir dados reais, planilhas originais ou guias privados.
+O arquivo de trabalho continua no computador do usuário; o Pages não recebe seus
+JSONs. Ao mudar do HTML local para o endereço web, selecione novamente o JSON:
+referências/permissões do navegador não são transferidas entre endereços.
