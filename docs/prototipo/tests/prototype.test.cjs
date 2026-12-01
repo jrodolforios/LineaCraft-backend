@@ -23,12 +23,13 @@ const legacyExample = (schema = 1) => {
   const state = schema === 1 ? example() : app.createExample();
   state.schemaVersion = schema;
   state.appVersion = schema === 1 ? "0.1.0" : "0.1.1";
-  delete state.catalog;
+  if (schema < 3) delete state.catalog;
   state.projects.forEach(project => project.environments.forEach(env => env.items.forEach(item => {
-    delete item.unit;
+    if (schema < 3) delete item.unit;
     if (schema === 1) delete item.components;
-    else item.components.forEach(part => { delete part.unit; });
+    else if (schema < 3) item.components.forEach(part => { delete part.unit; });
   })));
+  state.projects.forEach(project => { delete project.expenses.travelPlan; });
   return state;
 };
 
@@ -247,6 +248,7 @@ test("legacy JSON conversion preserves all existing values, including closed sal
   expected.appVersion = app.createExample().appVersion;
   expected.catalog = [];
   expected.projects.forEach(project => project.environments.forEach(env => env.items.forEach(item => { item.components = []; item.unit = ""; })));
+  expected.projects.forEach(project => { project.expenses.travelPlan = null; });
   assert.deepEqual(plain(migrated), plain(expected));
   for (const [key, value] of Object.entries(before)) {
     if (typeof value === "number") assert.equal(app.calculateProject(migrated.projects[0])[key], value, key);
@@ -314,6 +316,7 @@ test("format 2 import preserves compositions and costs without inventing units o
     item.unit = "";
     item.components.forEach(part => { part.unit = ""; });
   })));
+  expected.projects.forEach(project => { project.expenses.travelPlan = null; });
   assert.deepEqual(plain(migrated), plain(expected));
   assert.equal(app.calculateProject(migrated.projects[0]).saleCents, before.saleCents);
   assert.equal(app.calculateProject(migrated.projects[0]).contributionCents, before.contributionCents);
@@ -500,4 +503,126 @@ test("the automatic file serializer enforces UTF-8 size before touching the file
     components:Array.from({length:100}, (_, part) => ({id:"part-"+part, name:"á".repeat(160), unit:"un.", quantity:1, unitCostCents:1})),
   }));
   assert.throws(() => app.serializeWorkingState(state), /5 MB/);
+});
+
+const travelPlan = (days = 3, people = 1) => ({
+  rates:{lunchCents:3000, dinnerCents:3000, compensationCents:2400},
+  vehicles:[],
+  periods:[{id:"period-1", name:"Montagem fora", days, people, hotelNightCents:9000}],
+});
+const truck = trips => ({id:"truck", name:"Caminhão", mode:"fuel", trips, roundTripKm:300, kmPerLiter:6.2, fuelPriceCents:606, estimateCents:0});
+
+test("a same-day trip charges only lunch, without dinner, hotel or compensation", () => {
+  const r = app.calculateTravelPlan(travelPlan(1));
+  assert.equal(r.lunchCents, 3000);
+  assert.equal(r.dinnerCents, 0);
+  assert.equal(r.hotelCents, 0);
+  assert.equal(r.compensationCents, 0);
+  assert.equal(r.totalCents, 3000);
+});
+
+test("overnight trips compensate the return working day but only charge actual nights", () => {
+  let r = app.calculateTravelPlan(travelPlan(3));
+  assert.equal(r.periods[0].nights, 2);
+  assert.equal(r.lunchCents, 9000);
+  assert.equal(r.dinnerCents, 6000);
+  assert.equal(r.compensationCents, 7200);
+  assert.equal(r.hotelCents, 18000);
+  assert.equal(r.totalCents, 40200);
+  r = app.calculateTravelPlan(travelPlan(5));
+  assert.equal(r.periods[0].nights, 4);
+  assert.equal(r.compensationCents, 12000);
+  assert.equal(r.totalCents, 75000);
+});
+
+test("precise fuel and estimated vehicle costs are summed without double-counting", () => {
+  const plan = travelPlan();
+  plan.vehicles = [truck(1), {id:"car", name:"Carro", mode:"estimate", trips:2, roundTripKm:0, kmPerLiter:0, fuelPriceCents:0, estimateCents:20000}];
+  const r = app.calculateTravelPlan(plan);
+  assert.equal(r.vehicles[0].costCents, 29323);
+  assert.equal(r.vehicles[1].costCents, 40000);
+  assert.equal(r.transportCents, 69323);
+  assert.equal(r.totalCents, 109523);
+  plan.vehicles = [truck(2)];
+  assert.equal(app.calculateTravelPlan(plan).transportCents, 58645);
+});
+
+test("people can vary by period and repeated day trips are not treated as an overnight stay", () => {
+  const plan = travelPlan(5, 6);
+  plan.periods.push({...plan.periods[0], id:"period-2", people:4});
+  assert.equal(app.calculateTravelPlan(plan).totalCents, 750000);
+  plan.periods = Array.from({length:3}, (_, i) => ({...plan.periods[0], id:"day-"+i, people:1, days:1}));
+  const r = app.calculateTravelPlan(plan);
+  assert.equal(r.totalCents, 9000);
+  assert.equal(r.compensationCents, 0);
+  assert.equal(r.hotelCents, 0);
+});
+
+test("travel composition replaces the manual total and participates in the existing protected allocation", () => {
+  const state = app.createExample(), p = state.projects[0], before = app.calculateProject(p);
+  p.expenses.travelPlan = travelPlan();
+  p.expenses.travelPlan.vehicles = [truck(1), {id:"car", name:"Carro", mode:"estimate", trips:2, roundTripKm:0, kmPerLiter:0, fuelPriceCents:0, estimateCents:20000}];
+  p.expenses.travelCents = app.calculateTravelPlan(p.expenses.travelPlan).totalCents;
+  const r = app.calculateProject(p);
+  assert.equal(r.saleCents - before.saleCents, p.expenses.travelCents - before.travelCents);
+  assert.equal(r.expensesCents, 222023);
+  assert.deepEqual(plain(r.environments.map(env => env.expensesCents)), [88809, 88809, 44405]);
+  assert.doesNotThrow(() => app.validateState(state));
+  assert.deepEqual(plain(app.parseJSON(JSON.stringify(state))), plain(state));
+});
+
+test("the integrated pricing rows conserve direct costs and protected gross-up totals", () => {
+  const p = proposal();
+  for (const discount of [0, 15, 20, 33.33]) {
+    p.discountPct = discount;
+    const r = app.calculateProject(p), rows = app.pricingRows(p, r);
+    assert.equal(rows.reduce((sum, row) => sum + row.costCents, 0), r.goodsCostCents + r.expensesCents);
+    assert.equal(rows.reduce((sum, row) => sum + row.baseCents, 0), r.listCents);
+    assert.ok(Math.abs(rows.reduce((sum, row) => sum + row.costSharePct, 0) - 100) < 1e-8);
+    assert.ok(Math.abs(rows.reduce((sum, row) => sum + row.baseSharePct, 0) - 100) < 1e-8);
+  }
+});
+
+test("supplier aggregation preserves per-item rounding instead of repricing the group", () => {
+  const p = proposal(), env = p.environments[0];
+  env.items = [0, 1].map(i => ({id:"tiny-"+i, name:"Peça", unit:"un.", supplierId:"furniture", quantity:1, unitCostCents:1, components:[]}));
+  p.environments = [env]; p.discountPct = 0; p.expenses.travelCents = 0; p.expenses.weeklyMaterialsCents = 0; p.payment.entryCents = 0; p.payment.anticipate = false;
+  const r = app.calculateProject(p), row = app.pricingRows(p, r)[0];
+  assert.equal(row.costCents, 2);
+  assert.equal(row.baseCents, 6);
+});
+
+test("format 3 migration preserves a closed sale and manual travel without inventing a composition", () => {
+  const old = legacyExample(3);
+  old.appVersion = "0.1.4"; old.projects[0].status = "closed"; old.projects[0].closedDate = "2026-11-30";
+  const before = app.calculateProject(old.projects[0]), migrated = app.parseJSON(JSON.stringify(old));
+  const expected = structuredClone(old);
+  expected.schemaVersion = 4; expected.appVersion = app.createExample().appVersion;
+  expected.projects.forEach(p => { p.expenses.travelPlan = null; });
+  assert.deepEqual(plain(migrated), plain(expected));
+  assert.equal(migrated.projects[0].expenses.travelCents, 810000);
+  assert.equal(app.calculateProject(migrated.projects[0]).contributionCents, before.contributionCents);
+});
+
+test("travel JSON rejects inconsistent totals, invalid periods and malformed vehicle calculations", () => {
+  for (const edit of [
+    p => { p.expenses.travelCents++; },
+    p => { p.expenses.travelPlan.periods[0].days = 0; },
+    p => { p.expenses.travelPlan.periods[0].days = 1.5; },
+    p => { p.expenses.travelPlan.periods[0].people = "2"; },
+    p => { p.expenses.travelPlan.rates.compensationCents = -1; },
+    p => { p.expenses.travelPlan.vehicles[0].kmPerLiter = 0; },
+    p => { p.expenses.travelPlan.vehicles[0].roundTripKm = 0; },
+    p => { p.expenses.travelPlan.vehicles[0].fuelPriceCents = 0; },
+    p => { p.expenses.travelPlan.vehicles[0].mode = "both"; },
+    p => { p.expenses.travelPlan.periods.push({...p.expenses.travelPlan.periods[0]}); },
+    p => { p.expenses.travelPlan.extra = "unsupported"; },
+    p => { delete p.expenses.travelPlan; },
+  ]) {
+    const state = app.createExample(), p = state.projects[0];
+    p.expenses.travelPlan = travelPlan(); p.expenses.travelPlan.vehicles = [truck(1)];
+    p.expenses.travelCents = app.calculateTravelPlan(p.expenses.travelPlan).totalCents;
+    edit(p);
+    assert.throws(() => app.parseJSON(JSON.stringify(state)), app.UserError);
+  }
 });

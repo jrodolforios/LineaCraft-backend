@@ -25,6 +25,9 @@
 | Q-013 | O usuário decidiu usar um catálogo genérico, não apenas um cadastro de iluminação. Preços são copiados e não recalculam inclusões anteriores. | DEC-014, RF-010, RN-011 |
 | Q-014 | Em 01/12/2026 o usuário escolheu chamar o excedente de contribuição sobre os custos fixos de “Resultado estimado do mês”, não de lucro líquido contábil. | DEC-016, RF-012, RN-012 |
 | Q-015 | O autosave deve regravar um arquivo escolhido pelo usuário, não apenas guardar um JSON no navegador. | DEC-017, RF-013 |
+| Q-017 | Custos estimados do carro devem entrar no total; combustível calculado deve substituir a estimativa correspondente, sem somá-los na mesma linha. | DEC-020, RN-013 |
+| Q-018 | Jantar e hotel são por pernoite; compensação inclui o dia trabalhado da volta em viagem com estadia, mas não existe no bate-volta. | DEC-020, RN-014 |
+| Q-019 | O usuário autorizou resolver a organização visual dos itens 2–7 reaproveitando as telas, sem nova regra financeira para os 80%. | DEC-019, RF-015 |
 
 O pedido original de o SME refazer três cenários foi retirado: os cálculos de
 referência cabem ao agente. A conferência de intenção pelo SME ocorre com

@@ -89,11 +89,12 @@ unitários dos componentes. Quantidade zero exclui o custo daquele componente.
 
 ## CT-008 — Compatibilidade entre formatos
 
-Carregar JSON dos HTMLs 0.1.0/0.1.1 (formatos 1/2): preservar todos os valores e
-datas, inclusive venda fechada e iluminação manual de R$ 413,40. Somente no formato
-1 acrescentar composição vazia, sem inferência pelo nome. Preservar as composições
-do formato 2. Adicionar catálogo vazio e unidades não informadas, sem assumir
-“unidade”, “metro” ou “barra”. Exportar no formato 3 e carregar novamente.
+Carregar JSON dos formatos 1/2/3: preservar todos os valores e datas, inclusive
+venda fechada, iluminação manual de R$ 413,40 e viagem manual de R$ 8.100.
+Somente no formato 1 acrescentar composição de itens vazia, sem inferência pelo
+nome. Preservar composições dos demais formatos. Somente em 1/2 adicionar catálogo
+vazio e unidades não informadas. Em todos, adicionar viagem sem composição, sem
+deduzir o detalhe pelo total. Exportar no formato 4 e carregar novamente.
 
 Em composição nova, rejeitar subtotal registrado divergente, quantidade negativa,
 IDs duplicados, campos desconhecidos e listas excessivas. Uma importação inválida
@@ -194,6 +195,63 @@ falha ao gravar o JSON. Navegador sem API oferece modo manual, nunca um autosave
 falso. O bloqueio entre abas não é uma transação contra programas externos: uma
 alteração depois da conferência e antes do commit ainda pode ocorrer. Orientar a
 não editar o JSON em paralelo e manter backups.
+
+## CT-016 — Viagem diária e dia do retorno
+
+Valores por pessoa: almoço R$ 30, jantar R$ 30, compensação R$ 24. Diária de hotel
+R$ 90 apenas como dado deste cenário, não regra de preço.
+
+| Período de trabalho | Almoço | Jantar | Compensação | Hotel | Total/pessoa |
+|---|---:|---:|---:|---:|---:|
+| 1 dia, sem pernoite | R$ 30 | R$ 0 | R$ 0 | R$ 0 | R$ 30 |
+| 3 dias, 2 noites | R$ 90 | R$ 60 | R$ 72 | R$ 180 | R$ 402 |
+| 5 dias, 4 noites | R$ 150 | R$ 120 | R$ 120 | R$ 360 | R$ 750 |
+
+Três bate-voltas de uma pessoa, como três períodos de um dia, somam R$ 90, sem
+hotel/compensação. Não os tratar como uma estadia de três dias. Dois períodos de
+cinco dias com seis e quatro pessoas somam R$ 7.500, antes do transporte.
+
+## CT-017 — Transporte e aplicação no projeto
+
+300 km de ida/volta, 6,2 km/l e R$ 6,06/l resultam em R$ 293,23 para uma viagem;
+duas viagens na mesma linha resultam em R$ 586,45, arredondando no total da linha.
+Carro estimado em R$ 200 por viagem, duas viagens: R$ 400.
+
+Caminhão de uma viagem + carro de duas + duas pessoas por três dias/duas noites,
+usando CT-016, somam R$ 1.497,23. Ao aplicar no exemplo corrigido, o preço de venda
+com desconto de 20% é R$ 199.449,43. Não somar novamente os R$ 8.100 anteriores.
+Cancelar mantém o total e a composição anteriores. Retirar a composição mantém
+seu último total como manual. Composição inconsistente não pode ser importada.
+
+## CT-018 — Negociação integrada
+
+Manter somente venda/contribuição nos cards superiores; sem rosca na negociação.
+Ordem dos painéis: formação do preço/condições, parcelas/antecipação, impacto
+mensal. O dashboard continua com seu gráfico.
+
+No exemplo corrigido, total direto R$ 107.638,60 e preço-base R$ 257.565,25. A soma
+das linhas por fornecedor/despesa deve conservar esses valores, inclusive
+centavos do rateio e arredondamento por item. Com markup da fábrica alterado de
+2,5 para 3, venda R$ 236.852,20. Restaurando markup e mudando desconto para 15%,
+venda R$ 218.353,90 e fator protegido de 85%, sem campo independente para editá-lo.
+
+Editar markup e clicar na entrada deve funcionar no primeiro clique: não
+reconstruir o controle no blur. Taxas/condições atualizam tabelas, cards, parcelas
+e impacto mensal. Entrada maior que a venda deve mostrar erro e retirar resultados
+obsoletos. Margem negativa continua sem bloqueio por mínimo.
+
+## CT-019 — Persistência, preparação e proposta
+
+Formatos 1/2/3 reais das versões arquivadas devem carregar, inclusive vendas
+fechadas, sem reprecificar viagem ou inventar seus componentes. Novos JSONs no
+formato 4 guardam transportes, períodos e taxas. Autosave deve gravar e retomar
+esse detalhe junto com os índices editados na negociação.
+
+O botão de parametrização leva à tela existente de projetos; não há etapa nova.
+Vendas fechadas não permitem edição de custos/taxas/diárias sem reabertura.
+A proposta/PDF permanece agrupada por ambiente, sem exibir pessoas, veículos,
+diárias ou custos internos da viagem. Verificar os novos painéis em larguras de
+desktop, tablet e telefone, com rolagem própria nas tabelas quando necessário.
 
 ## Evidência da entrega inicial — 30/11/2026
 
@@ -333,3 +391,33 @@ No navegador, o endereço público carregou a versão 0.1.4, em contexto seguro,
 com o modal de arquivo de trabalho e APIs de seleção disponíveis, sem scripts ou
 assets externos. Isso não valida a seleção/permissão nativa de um arquivo do
 usuário: Q-016 permanece aberta. Nenhum JSON de trabalho foi enviado ao site.
+
+## Evidência do Controle da venda e viagens — 01/12/2026
+
+Os cenários financeiros/JSON cobriram bate-volta, três/cinco dias com estadia,
+compensação no retorno, pessoas variáveis, transportes calculados/estimados,
+arredondamento por veículo e agregação de preços sem alterar o arredondamento por
+item. Os resultados anteriores foram preservados.
+
+No Chrome desktop headless em Windows, foram exercitados os controles integrados,
+atualização de markups/taxas/pagamento sem perder o próximo clique, estados
+inválidos sem resultados obsoletos e recuperação ao trocar o modo comercial.
+O editor de viagem calculou R$ 1.497,23 no cenário de CT-017, guardou o detalhe
+somente ao aplicar e permitiu voltar ao total manual sem alterar seu valor.
+Composição inconsistente foi rejeitada; venda fechada permitiu somente consulta.
+
+Arquivos reais gerados pelos HTMLs arquivados dos formatos 1/2/3 carregaram
+vendas fechadas sem reprecificar nem inferir composição de viagem. Downloads e
+importações reais preservaram o formato 4. A proposta/PDF omitiu os dados internos
+da viagem, e uma condição de contribuição negativa pôde ser fechada normalmente.
+Negociação/editor foram verificados em viewports 1440, 768 e 390 pixels, sem
+overflow horizontal da página ou do diálogo; tabelas têm rolagem própria.
+
+O autosave gravou e retomou a viagem e o markup usando arquivos reais OPFS,
+IndexedDB e recarregamento no navegador, com seletor nativo substituído. O helper
+HTTP ficou restrito a localhost e foi encerrado ao final. Não houve erros
+JavaScript ou requisições para serviços externos. Não houve teste em telefone
+físico, validação do seletor nativo do sistema (Q-016) ou publicação desta versão.
+
+SHA-256 do HTML verificado:
+`8f8f0116ba428c4631633440041e583281b98d00d5740efafe8bb86866ed4f56`.

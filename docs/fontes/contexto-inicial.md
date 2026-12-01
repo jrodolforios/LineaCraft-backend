@@ -64,3 +64,22 @@ cópia JSON no navegador e a regravação do arquivo original no computador. Ele
 escolheu explicitamente a segunda alternativa. A implementação usa permissão do
 navegador e IndexedDB para a referência nativa; não atribuir ao `localStorage`
 capacidade de guardar permissões ou sobrescrever arquivos. Ver DEC-017.
+
+## Negociação integrada e viagens — 01/12/2026
+
+Em novo retorno, o SME pediu uma visão semelhante ao controle de venda da
+planilha, com custos e índices atualizando junto das condições comerciais.
+Solicitou manter venda e contribuição no topo, retirar os outros dois cards e a
+rosca, colocar parcelas abaixo da visão integrada e impacto mensal depois delas.
+A transcrição visível reforça preparar os dados antes e negociar sem alternar
+lugares para comparar entrada, parcelamento e resultado.
+
+A conferência da aba VIAGEM encontrou totais semanais que não incluíam as linhas
+de carro e cálculo de combustível separado dos valores manuais usados nas
+semanas. O SME confirmou que o carro deve somar e que é preferível usar o
+combustível calculado. Esclareceu almoço R$ 30/dia, jantar R$ 30/pernoite e
+compensação R$ 24/dia por pessoa, com hotel por noite e café incluído.
+
+Na confirmação final, três dias fora pagam três compensações (R$ 72); cinco dias,
+R$ 120. Um único dia de ida e volta não tem compensação, jantar ou hotel.
+O usuário autorizou a implementação depois desses esclarecimentos.

@@ -28,6 +28,8 @@ são restrições da V1, não decisões da arquitetura do futuro backend.
 | RF-011 | Exibir e editar valores monetários no padrão brasileiro. | Preço negociado e entrada aparecem como `210.000,00` e `155.000,00`. Aplicar o mesmo padrão a custos, catálogo e componentes, sem alterar os centavos do JSON. Rejeitar entradas inválidas explicitamente. |
 | RF-012 | Apresentar totais mensais e o resultado estimado após custos fixos. | Totalizar vendas fechadas e contribuição no rodapé da tabela. Card mostra “Falta cobrir”, “Ponto de equilíbrio” ou “Resultado estimado do mês”, conforme RN-012, sem chamar o excedente de lucro líquido contábil. |
 | RF-013 | Gravar automaticamente o trabalho em um JSON escolhido pelo usuário no computador. | Pedir criação/abertura no primeiro acesso, guardar a referência e tentar retomar nas próximas aberturas. Serializar alterações aplicadas, indicar salvando/salvo/falha e não sobrescrever alterações externas detectadas. Manter cópia de segurança exportável e modo manual explícito quando necessário. |
+| RF-014 | Calcular os gastos de viagem dentro do protótipo. | Somar os transportes e os períodos por pessoa/dia/pernoite segundo RN-013/014. Preservar totais manuais até Aplicar; guardar a composição no JSON e permitir consulta sem edição de vendas fechadas. |
+| RF-015 | Negociar com uma visão integrada da formação do preço. | Exibir custos por fornecedor/despesa, índices, participação, custos sobre a venda e condições comerciais no mesmo painel. Manter apenas venda e contribuição no topo, sem gráfico de rosca; ordenar parcelas/antecipação antes do impacto mensal. Atualizar resultados sem substituir controles em edição. |
 
 ## Limites
 
@@ -37,8 +39,10 @@ produção CAD. Datas/prazos comerciais são preenchidos, não prometidos pelo a
 
 Custos fixos são valores recorrentes cadastrados, usados no mês selecionado;
 histórico de versões desses custos por competência não está implementado.
-Viagem é informada pelo custo total estimado; a V1 não reproduz o cálculo
-detalhado por veículo, hospedagem ou pessoa da aba original.
+Viagem pode ser informada como total manual ou por composição de transportes e
+estadias. A calculadora não consulta mapas, reserva hotel nem integra prestadores.
+Cada período é contínuo, sem calendário de fins de semana/feriados; separar
+períodos quando houver retorno para casa.
 O estado ativo fica em memória e, quando autorizado, é gravado automaticamente
 no JSON de trabalho. No modo manual, somente exportar uma cópia persiste o
 trabalho fora da página.
@@ -130,3 +134,28 @@ Chrome/Edge desktop. Permissões podem expirar entre sessões. Referência persi
 não garante permissão permanente. Não há colaboração multiusuário: abas do mesmo
 endereço usam Web Locks e conferência do conteúdo antes da escrita. Programas
 externos não participam desse bloqueio; não editar o arquivo simultaneamente.
+
+## Controle da venda e viagens — 01/12/2026
+
+O retorno do SME e as confirmações seguintes originaram DEC-019/020. O usuário
+autorizou os sete ajustes consolidados. Reutilizar as telas existentes: detalhar
+o projeto antes e negociar no Controle da venda, sem criar uma nova etapa de
+navegação ou alterar a proposta ao cliente.
+
+O painel integra custos diretos, markups por fornecedor, fatores automáticos de
+proteção de repasses, custos sobre a venda e condições comerciais compactas.
+Markups e taxas editados ali pertencem ao projeto, não aos padrões do cadastro.
+Preço/entrada/parcelas atualizam os resultados após confirmação do campo. Dados
+inconsistentes devem indicar erro e retirar resultados obsoletos, não apresentá-los
+como se correspondessem à condição inválida.
+
+São retirados os cards superiores de custo variável e recebimento líquido e o
+gráfico “Para onde vai o valor da venda?”. Seus cálculos não são removidos. O custo
+variável e a contribuição continuam na formação do preço; a antecipação continua
+nas parcelas. O dashboard mensal mantém seu gráfico.
+
+Viagens mantêm a proteção do desconto e o rateio por dias dos ambientes. Pessoas
+fora podem variar por período e não são automaticamente iguais ao número de
+equipes de montagem. A composição é interna e não aparece na proposta comercial.
+JSONs antigos preservam seus totais, inclusive R$ 8.100 do exemplo; não reconstruir
+o detalhe com suposições a partir desse número.

@@ -135,6 +135,61 @@ O rodapé “Total do mês” soma as vendas e contribuições dos mesmos projet
 tabela, sem incluir propostas ou vendas de outro mês. A margem total é ponderada
 pelos valores vendidos (RN-009), não uma média simples dos percentuais.
 
+## RN-013 — Transporte da viagem
+
+Origem: SME, respostas encaminhadas em 01/12/2026 (DEC-020). Despesas estimadas de
+carro entram no total; não repetir a omissão das linhas na soma da planilha.
+Quando houver cálculo de combustível, usar o valor calculado, sem substituir
+automaticamente por um arredondamento comercial.
+
+`combustível = distância de ida e volta / km por litro × preço por litro × viagens`
+
+Uma linha de transporte usa combustível calculado OU uma estimativa de custo por
+viagem multiplicada pela quantidade, não ambos. A seleção de modo é explícita.
+Somar todas as linhas; os R$ 200 de carro em duas viagens resultam em R$ 400.
+Arredondar o combustível ao centavo no total de cada linha/veículo, após considerar
+as viagens. A distância já inclui ida e volta, sem duplicá-la.
+O modo calculado exige distância, rendimento e preço positivos. Para um
+transporte sem custo, registrar uma estimativa explícita de zero, em vez de
+interpretar dados ainda não preenchidos como um cálculo concluído.
+
+## RN-014 — Alimentação, hotel e compensação
+
+Origem: SME, respostas de 01/12/2026, incluindo confirmação do dia de retorno
+(DEC-020). As referências são R$ 30 por almoço, R$ 30 por jantar e R$ 24 por dia
+de compensação por pessoa; valores editáveis conforme a realidade do projeto.
+Diária de hotel é informada por pessoa/noite e inclui café da manhã.
+
+Em um período contínuo de `D` dias de trabalho, `P` pessoas e `N = D − 1` noites:
+
+- Almoço: `P × D × valor do almoço`.
+- Jantar: `P × N × valor do jantar`.
+- Hotel: `P × N × diária de hotel`.
+- Compensação: zero se `D = 1`; com pernoite, `P × D × valor da compensação`,
+  incluindo o dia trabalhado da volta.
+
+Três dias com duas noites pagam R$ 72 de compensação por pessoa; cinco dias com
+quatro noites pagam R$ 120. Um bate-volta de um dia paga somente almoço. Não
+reintroduzir o jantar no dia da volta pela antiga média semanal da planilha.
+
+Cada bloco informa pessoas e dias; estes podem variar entre períodos. Bate-voltas
+sucessivos são períodos separados, não uma estadia contínua. O custo da viagem é
+a soma dos transportes e desses períodos; não inclui novamente os consumíveis,
+que continuam em RN-004. O total segue as regras de proteção/rateio existentes.
+
+## RN-015 — Projeção da formação do preço
+
+A tabela integrada reúne custos e preços-base dos itens por fornecedor,
+preservando o arredondamento por item e os índices guardados no projeto. Não
+recalcular o grupo a partir de um custo total já arredondado de outra maneira.
+Viagem e consumíveis são linhas próprias, com o fator automático de proteção.
+Seus preços-base rateiam os centavos para conservar a soma do preço-base global.
+
+Participação nos custos usa o total direto (itens + viagem + consumíveis).
+Participação no preço usa o preço-base antes do desconto. Custos sobre a venda
+mostram a taxa nominal e o percentual efetivo sobre a venda negociada, sem
+confundi-los. As bases de RT/comissões permanecem RN-005/006.
+
 ## Convenções técnicas da V1
 
 Dinheiro em centavos inteiros. Cada imposto/comissão/antecipação é arredondado ao
@@ -157,12 +212,13 @@ incompatível com o divisor e não é aceito.
 Custos reais, arrecadação fiscal e resultado contábil não são comprovados por uma
 simulação. Essas convenções devem permanecer revisáveis com o uso pelo SME.
 
-O complemento continua no protótipo V1 (arquivo HTML 0.1.4), usando formato JSON 3.
-O importador também aceita os formatos 1 e 2: valida primeiro e preserva custos,
-preços, índices, condições, datas e composições existentes. Adiciona catálogo vazio
-e unidades não informadas; somente o formato 1 recebe composições vazias. Não
-deduz componentes pelo nome nem corrige valores antigos. Os novos JSONs exigem o
-HTML atualizado; os HTMLs 0.1.0 e 0.1.1 não os abrem.
+O complemento continua no protótipo V1 (arquivo HTML 0.1.5), usando formato JSON 4.
+O importador também aceita os formatos 1, 2 e 3: valida primeiro e preserva custos,
+preços, índices, condições, datas e composições existentes. Adiciona composição de
+viagem nula, sem alterar o total manual. Somente nos formatos 1/2 adiciona catálogo
+vazio e unidades não informadas; somente o formato 1 recebe composições de itens
+vazias. Não deduz componentes pelo nome nem corrige valores antigos. Os novos
+JSONs exigem o HTML atualizado.
 
 O salvamento automático não altera as regras financeiras ou os centavos do
 arquivo: grava o estado aplicado no JSON escolhido. Rascunhos de formulários e

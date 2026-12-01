@@ -45,12 +45,27 @@ JSON exportado contém custos internos: é arquivo de trabalho, não proposta ao
 cliente. A proposta tem uma visualização própria e pode ser impressa em PDF.
 Áudios, planilhas originais e dados identificáveis não pertencem ao repositório.
 
-O HTML atualizado (0.1.4, ainda V1) grava JSON no formato 3, com catálogo e unidades.
-Também carrega os formatos 1 e 2 sem modificar os valores anteriores nem inventar
-composições, unidades ou preços. Nesses arquivos, o catálogo começa vazio e as
-unidades ficam não informadas. Os HTMLs 0.1.0/0.1.1 não carregam o formato 3;
-os arquivos da 0.1.2 permanecem compatíveis sem migração. Usar o HTML atualizado
-para os ajustes de apresentação solicitados pelo SME.
+O HTML atualizado (0.1.5, ainda V1) grava JSON no formato 4, com composição de
+viagens. Também carrega os formatos 1, 2 e 3 sem modificar os valores anteriores
+nem inventar custos ou composições. A viagem antiga continua manual até uma
+edição explícita. Somente nos formatos 1 e 2, o catálogo começa vazio e as unidades
+ficam não informadas. Os novos JSONs exigem o HTML atualizado; mantenha uma cópia
+de segurança antes de passar a gravá-los com uma versão nova.
+
+## Preparação e negociação
+
+“Projetos e vendas” continua sendo o lugar para ambientes, itens e composições.
+“Controle da venda” substitui o título da antiga Simulação, preservando a rota
+`simulation` nos arquivos. Reúne custos, índices editáveis, desconto, entrada e
+parcelamento; mantém venda/contribuição no topo, parcelas abaixo e impacto mensal
+ao final. O fator de viagem/consumíveis é automático, não um markup independente.
+
+“Calcular / detalhar” na linha Viagem ou “Calcular viagem” no projeto abre o editor.
+Transporte usa combustível calculado ou uma estimativa por viagem. Cada período
+representa uma estadia de trabalho contínua; pessoas e dias são informados, não
+deduzidos das equipes. O total só substitui o custo registrado ao clicar Aplicar.
+Valores de referência de alimentação/compensação são editáveis; preencha a diária
+real de hotel quando houver cobrança.
 
 ## Arquivo de trabalho e salvamento automático
 
@@ -74,7 +89,7 @@ navegador real do usuário; os limites da verificação estão em `validacao.md`
 
 ## Publicação no GitHub Pages
 
-Endereço do protótipo: <https://jrodolforios.github.io/LineaCraft-backend/>.
+Endereço do protótipo: <https://prototipo.lineacraft.cloudme.com.br/>.
 
 O workflow `.github\workflows\publish-prototype.yml` publica somente
 `docs\prototipo\index.html` na raiz do site. Documentação, testes e arquivos JSON
