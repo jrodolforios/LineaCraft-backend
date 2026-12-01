@@ -313,3 +313,23 @@ usuário ou publicação web.
 
 SHA-256 do HTML verificado:
 `ebbd6229e3c881670d33707946b2ba507eb395ad1be268f928887077ab7ee4b8`.
+
+## Evidência da publicação web — 01/12/2026
+
+Site: <https://jrodolforios.github.io/LineaCraft-backend/>.
+O [deploy](https://github.com/jrodolforios/LineaCraft-backend/actions/runs/46633341128)
+do commit `e99a1f03ede53781040cac90975dd9c4657e1e37` concluiu com sucesso,
+incluindo os cenários financeiros/JSON. O repositório foi tornado público por
+autorização do usuário; os documentos continuam fora do artefato do site, mas são
+acessíveis no próprio GitHub.
+
+O artefato publicado contém somente `index.html`, sem links simbólicos. O HTML
+obtido por HTTPS corresponde byte a byte ao arquivo do commit; a diferença para
+o hash local acima é somente a normalização CRLF/LF pelo Git. SHA-256 publicado:
+`c9a98173a10aa4a70d2ac4a95c6efbf3f8de4f3427a7d6205c7ac95266ffb54c`.
+Rotas de documentação e testes verificadas retornaram HTTP 404.
+
+No navegador, o endereço público carregou a versão 0.1.4, em contexto seguro,
+com o modal de arquivo de trabalho e APIs de seleção disponíveis, sem scripts ou
+assets externos. Isso não valida a seleção/permissão nativa de um arquivo do
+usuário: Q-016 permanece aberta. Nenhum JSON de trabalho foi enviado ao site.
