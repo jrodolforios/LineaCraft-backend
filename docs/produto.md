@@ -29,7 +29,9 @@ são restrições da V1, não decisões da arquitetura do futuro backend.
 | RF-012 | Apresentar totais mensais e o resultado estimado após custos fixos. | Totalizar vendas fechadas e contribuição no rodapé da tabela. Card mostra “Falta cobrir”, “Ponto de equilíbrio” ou “Resultado estimado do mês”, conforme RN-012, sem chamar o excedente de lucro líquido contábil. |
 | RF-013 | Gravar automaticamente o trabalho em um JSON escolhido pelo usuário no computador. | Pedir criação/abertura no primeiro acesso, guardar a referência e tentar retomar nas próximas aberturas. Serializar alterações aplicadas, indicar salvando/salvo/falha e não sobrescrever alterações externas detectadas. Manter cópia de segurança exportável e modo manual explícito quando necessário. |
 | RF-014 | Calcular os gastos de viagem dentro do protótipo. | Somar os transportes e os períodos por pessoa/dia/pernoite segundo RN-013/014. Preservar totais manuais até Aplicar; guardar a composição no JSON e permitir consulta sem edição de vendas fechadas. |
-| RF-015 | Negociar com uma visão integrada da formação do preço. | Exibir custos por fornecedor/despesa, índices, participação, custos sobre a venda e condições comerciais no mesmo painel. Manter apenas venda e contribuição no topo, sem gráfico de rosca; ordenar parcelas/antecipação antes do impacto mensal. Atualizar resultados sem substituir controles em edição. |
+| RF-015 | Negociar com uma visão integrada da formação do preço. | Exibir custos por fornecedor/despesa, índices, preços-base, custos sobre a venda e condições comerciais no mesmo painel. Manter apenas venda e contribuição no topo, sem gráfico de rosca; ordenar parcelas/antecipação antes do impacto mensal. Atualizar resultados sem substituir controles em edição. |
+| RF-016 | Apresentar o Controle da venda sem sobreposição e com menos espaço secundário. | Cards de venda/contribuição seguem a rolagem normal, sem flutuar. Remover somente a coluna “Participação” dos custos diretos e compactar os espaçamentos sem reduzir a leitura dos valores ou a usabilidade dos campos. Preservar taxas e margem. |
+| RF-017 | Explicitar o efeito da antecipação junto à entrada. | Mostrar o controle de ativação, seu estado e o custo efetivo ao lado da entrada; explicar quando não há custo ou condição válida. Taxas e datas permanecem acessíveis no painel de parcelas, sem mudança das fórmulas, padrões ou dados existentes. |
 
 ## Limites
 
@@ -159,3 +161,26 @@ fora podem variar por período e não são automaticamente iguais ao número de
 equipes de montagem. A composição é interna e não aparece na proposta comercial.
 JSONs antigos preservam seus totais, inclusive R$ 8.100 do exemplo; não reconstruir
 o detalhe com suposições a partir desse número.
+
+## Clareza e densidade da negociação — 02/12/2026
+
+O novo retorno do SME pediu que os cards deixassem de acompanhar a rolagem,
+remoção da coluna de percentuais “do custo”/“do preço” e menor espaçamento entre
+fornecedores. O usuário autorizou esses ajustes em DEC-021. A coluna de taxas e
+percentual efetivo das despesas sobre a venda e a margem não são removidas.
+
+O relato de que a contribuição não variava com a entrada foi investigado na
+0.1.5. Em cenários de referência, com custo de antecipação, a contribuição já
+variava; sem esse custo, permanecia igual. A causa do cenário específico do SME
+não foi comprovada e continua em Q-020. Não classificar uma hipótese como bug
+financeiro confirmado.
+
+DEC-022 autoriza melhorar a clareza sem alterar regras: mover a opção de
+antecipação para junto da entrada, mostrar estado/custo e explicar a ausência de
+efeito financeiro quando a opção está desativada, a taxa é zero, o pagamento é
+integral ou os vencimentos não têm dias futuros. Condições inconsistentes mostram
+resultado indisponível, não custo zero fictício. Projetos novos continuam sem
+antecipação ativada automaticamente.
+
+O formato JSON continua 4 e a versão do HTML passa a 0.1.6. A nova planilha
+mencionada no fim da conversa não integra esta rodada.

@@ -83,3 +83,21 @@ compensação R$ 24/dia por pessoa, com hotel por noite e café incluído.
 Na confirmação final, três dias fora pagam três compensações (R$ 72); cinco dias,
 R$ 120. Um único dia de ida e volta não tem compensação, jantar ou hotel.
 O usuário autorizou a implementação depois desses esclarecimentos.
+
+## Ajustes de apresentação e entrada — 02/12/2026
+
+O usuário encaminhou novo retorno do SME: os cards que acompanhavam a rolagem
+atrapalhavam a visualização, os percentuais de participação não faziam falta e o
+espaçamento entre fornecedores poderia ser menor. Houve também relato de que a
+contribuição não mudava com a entrada. A ligação e os áudios completos não foram
+fornecidos; as transcrições visíveis estão incompletas.
+
+A investigação do HTML publicado 0.1.5 mostrou atualização após confirmação do
+campo, efeito da entrada quando há custo de antecipação e contribuição estável
+quando esse custo é zero. Projetos novos começam com antecipação desativada,
+mesmo com taxa de referência preenchida. Isso explica cenários possíveis, não
+prova a causa do arquivo do SME.
+
+O usuário autorizou os ajustes de apresentação e a indicação de estado/custo da
+antecipação junto à entrada, sem mudança das regras financeiras. A nova planilha
+enviada no fim da conversa foi explicitamente deixada para outra rodada.

@@ -67,6 +67,17 @@ Na V1, parcelas vencidas têm zero dias futuros. Uma taxa que consumiria mais qu
 a parcela é erro explícito. Entrada não é antecipada. Intervalos entre parcelas
 são em dias; 30 dias não equivale a um mês de calendário.
 
+Antecipar é uma escolha explícita do projeto, inicialmente desativada em projetos
+novos. Ter uma taxa de referência preenchida não ativa a antecipação. Com venda
+e demais custos iguais, mudar a entrada só altera a contribuição quando altera
+um custo financeiro efetivamente calculado. Sem antecipação, com taxa zero,
+pagamento integral ou ausência de dias futuros, não inventar um custo para
+forçar variação da margem.
+
+O esclarecimento de 02/12/2026 (DEC-022) muda somente a apresentação: estado e
+custo aparecem junto à entrada, distinguindo zero válido de resultado
+indisponível. A causa do relato específico do SME permanece não confirmada.
+
 ## RN-009 — Contribuição e equilíbrio
 
 Contribuição = venda − custos dos itens − viagem − consumíveis − RT − comissão do
@@ -185,10 +196,11 @@ recalcular o grupo a partir de um custo total já arredondado de outra maneira.
 Viagem e consumíveis são linhas próprias, com o fator automático de proteção.
 Seus preços-base rateiam os centavos para conservar a soma do preço-base global.
 
-Participação nos custos usa o total direto (itens + viagem + consumíveis).
-Participação no preço usa o preço-base antes do desconto. Custos sobre a venda
-mostram a taxa nominal e o percentual efetivo sobre a venda negociada, sem
-confundi-los. As bases de RT/comissões permanecem RN-005/006.
+Na 0.1.6 a coluna de participação “do custo”/“do preço” dos custos diretos foi
+retirada da apresentação por DEC-021. Isso não altera custos, preços ou rateios.
+Custos sobre a venda continuam mostrando a taxa nominal e o percentual efetivo
+sobre a venda negociada, sem confundi-los. As bases de RT/comissões permanecem
+RN-005/006.
 
 ## Convenções técnicas da V1
 
@@ -212,7 +224,7 @@ incompatível com o divisor e não é aceito.
 Custos reais, arrecadação fiscal e resultado contábil não são comprovados por uma
 simulação. Essas convenções devem permanecer revisáveis com o uso pelo SME.
 
-O complemento continua no protótipo V1 (arquivo HTML 0.1.5), usando formato JSON 4.
+O complemento continua no protótipo V1 (arquivo HTML 0.1.6), usando formato JSON 4.
 O importador também aceita os formatos 1, 2 e 3: valida primeiro e preserva custos,
 preços, índices, condições, datas e composições existentes. Adiciona composição de
 viagem nula, sem alterar o total manual. Somente nos formatos 1/2 adiciona catálogo

@@ -253,6 +253,44 @@ A proposta/PDF permanece agrupada por ambiente, sem exibir pessoas, veículos,
 diárias ou custos internos da viagem. Verificar os novos painéis em larguras de
 desktop, tablet e telefone, com rolagem própria nas tabelas quando necessário.
 
+## CT-020 — Apresentação sem sobreposição
+
+Os dois cards de venda/contribuição permanecem no topo do documento, mas não
+acompanham a rolagem: ao passar por eles, devem sair da área visível e não
+encobrir tabelas. A tabela direta tem quatro colunas (fornecedor/despesa, custo,
+índice e preço-base), sem “Participação”, “do custo” ou “do preço”.
+
+Preservar taxas e percentual efetivo das despesas sobre a venda, margem e
+resultados. Comparar a altura da tabela/linhas com a 0.1.5 no mesmo viewport e
+dados. Menor espaçamento não pode depender de reduzir o zoom ou a fonte dos
+valores, nem tornar os campos inutilizáveis no telefone.
+
+## CT-021 — Antecipação explícita junto à entrada
+
+Mostrar um único controle de ativação junto à entrada, sem duplicação com o
+painel abaixo. Exibir estado e o custo efetivamente deduzido da contribuição.
+Taxa/data permanecem acessíveis em parcelas, com link direto.
+
+No exemplo corrigido, antecipação a 3% em 30/60/90 dias:
+
+| Entrada | Custo de antecipação | Contribuição |
+|---|---:|---:|
+| Zero | R$ 12.363,13 | R$ 35.133,86 |
+| R$ 160.000,00 | R$ 2.763,13 | R$ 44.733,86 |
+| Total de R$ 206.052,20 | R$ 0 | R$ 47.496,99 |
+
+Com antecipação desativada, contribuição R$ 47.496,99 com ou sem entrada; mostrar
+que somente o saldo muda. Com antecipação ativada mas taxa zero, pagamento
+integral, vencimentos sem dias futuros ou custo arredondado a zero, identificar
+o motivo específico. Condições inconsistentes mostram custo indisponível, não
+zero. Projetos novos continuam sem ativação automática.
+
+Digitar sem confirmar não aplica o campo; no Chrome, Enter, Tab ou clique fora
+confirmam e atualizam cards, tabelas, custo junto à entrada e impacto mensal.
+O controle não pode perder foco ao atualizar a explicação. Um JSON da 0.1.5
+deve ser exportado novamente sem mudança de dados; o autosave deve preservar e
+retomar estado da antecipação/entrada. Vendas fechadas continuam somente leitura.
+
 ## Evidência da entrega inicial — 30/11/2026
 
 Os testes financeiros/JSON passaram no Node. No Chrome desktop headless em
@@ -421,3 +459,36 @@ físico, validação do seletor nativo do sistema (Q-016) ou publicação desta 
 
 SHA-256 do HTML verificado:
 `8f8f0116ba428c4631633440041e583281b98d00d5740efafe8bb86866ed4f56`.
+
+## Evidência da clareza e densidade da negociação — 02/12/2026
+
+Os cenários financeiros/JSON existentes passaram sem mudança das fórmulas ou do
+formato 4. No Chrome desktop headless em Windows, os mesmos dados foram
+comparados com o HTML do commit `d37df2b81b5228d2927f35dd583a315291b5a97f`.
+Em viewport 1440 × 1100, a tabela direta passou de 473 para 390,5 pixels de altura
+(cerca de 17% menor); a média das linhas de fornecedor passou de 57 para 45 pixels.
+A fonte dos valores permaneceu 12 pixels e os campos de índice, 32 pixels de
+altura. Em largura de telefone, os campos têm pelo menos 40 pixels.
+
+Os cards permaneceram visíveis no início do documento e saíram da área visível
+ao rolar. Somente a coluna de participação direta foi removida; taxas, margem,
+valores e controles continuaram funcionando. A seleção de antecipação ficou
+única junto à entrada, sem perder foco ao atualizar estado/custo. Foram
+exercitados custo positivo, desativação, taxa zero, pagamento integral, ausência
+de dias futuros, arredondamento a zero e condições inválidas.
+
+Um JSON gerado pela 0.1.5 foi importado/exportado sem alteração de nenhum campo.
+Projetos novos continuaram sem antecipação ativa, mesmo com taxa de referência
+preenchida. Vendas fechadas continuaram somente leitura. Autosave e retomada
+preservaram a seleção e os centavos da entrada usando arquivos reais OPFS e
+IndexedDB, com o seletor nativo substituído. O helper HTTP ficou em localhost e
+foi encerrado ao final.
+
+Foram conferidas larguras 1440, 1366, 1024, 768 e 390 pixels, sem overflow
+horizontal da página; tabelas mantêm rolagem própria. Não houve erros JavaScript
+ou requisições para serviços externos. Não houve teste em telefone físico,
+confirmação da causa do caso específico do SME (Q-020), análise da nova planilha
+ou publicação desta versão.
+
+SHA-256 do HTML verificado:
+`58563f770a90bc106d434a41230b219b02c0cd6e098985db789f798da213667a`.

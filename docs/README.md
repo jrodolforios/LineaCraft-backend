@@ -45,7 +45,7 @@ JSON exportado contém custos internos: é arquivo de trabalho, não proposta ao
 cliente. A proposta tem uma visualização própria e pode ser impressa em PDF.
 Áudios, planilhas originais e dados identificáveis não pertencem ao repositório.
 
-O HTML atualizado (0.1.5, ainda V1) grava JSON no formato 4, com composição de
+O HTML atualizado (0.1.6, ainda V1) grava JSON no formato 4, com composição de
 viagens. Também carrega os formatos 1, 2 e 3 sem modificar os valores anteriores
 nem inventar custos ou composições. A viagem antiga continua manual até uma
 edição explícita. Somente nos formatos 1 e 2, o catálogo começa vazio e as unidades
@@ -59,6 +59,17 @@ de segurança antes de passar a gravá-los com uma versão nova.
 `simulation` nos arquivos. Reúne custos, índices editáveis, desconto, entrada e
 parcelamento; mantém venda/contribuição no topo, parcelas abaixo e impacto mensal
 ao final. O fator de viagem/consumíveis é automático, não um markup independente.
+
+Na 0.1.6, os cards não acompanham a rolagem, a tabela direta não exibe a coluna
+“Participação” e seus espaçamentos são menores. Taxas sobre a venda e margem
+continuam visíveis. A opção “Antecipar o saldo parcelado” fica junto à entrada,
+com seu estado e o custo efetivamente deduzido da contribuição. Taxa e data da
+antecipação continuam no painel de parcelas abaixo.
+
+Não há nova fórmula: sem custo de antecipação, mudar somente a entrada muda o
+saldo, não a contribuição. O painel explica antecipação desativada, taxa zero,
+pagamento integral e ausência de dias futuros. Confirme campos com Enter, Tab ou
+clique fora. Arquivos da 0.1.5 permanecem compatíveis sem migração.
 
 “Calcular / detalhar” na linha Viagem ou “Calcular viagem” no projeto abre o editor.
 Transporte usa combustível calculado ou uma estimativa por viagem. Cada período

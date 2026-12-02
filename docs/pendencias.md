@@ -9,6 +9,7 @@
 | Q-003 | Validar apresentação e cenários reais pelo uso do protótipo. | Feedback de descoberta, não aprovação presumida. |
 | Q-004 | Confirmar convenções de arredondamento, reabertura e histórico para o sistema definitivo. | Convenções técnicas da V1 estão descritas em RN e RF; não são especificação contábil. |
 | Q-016 | Confirmar no Chrome/Edge do usuário o diálogo nativo, a permissão e a retomada do JSON escolhido no computador. | A verificação automatizada usa arquivos reais do armazenamento do navegador, mas substitui o seletor e respostas de permissão do sistema. Não garante integração com toda política/navegador local. |
+| Q-020 | Identificar as condições exatas do relato do SME de contribuição invariável ao mudar a entrada. | Não foi reproduzido erro financeiro com antecipação e custo positivos na 0.1.5. Precisa das condições/print da antecipação ou JSON anonimizado do caso. DEC-022 melhora clareza, não confirma a causa. |
 
 ## Esclarecidas
 
@@ -28,6 +29,7 @@
 | Q-017 | Custos estimados do carro devem entrar no total; combustível calculado deve substituir a estimativa correspondente, sem somá-los na mesma linha. | DEC-020, RN-013 |
 | Q-018 | Jantar e hotel são por pernoite; compensação inclui o dia trabalhado da volta em viagem com estadia, mas não existe no bate-volta. | DEC-020, RN-014 |
 | Q-019 | O usuário autorizou resolver a organização visual dos itens 2–7 reaproveitando as telas, sem nova regra financeira para os 80%. | DEC-019, RF-015 |
+| Q-021 | Retirar o comportamento flutuante, a coluna de participação e compactar os fornecedores, preservando taxas e margem. | DEC-021, RF-016 |
 
 O pedido original de o SME refazer três cenários foi retirado: os cálculos de
 referência cabem ao agente. A conferência de intenção pelo SME ocorre com
