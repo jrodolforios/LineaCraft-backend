@@ -10,6 +10,8 @@
 | Q-004 | Confirmar convenções de arredondamento, reabertura e histórico para o sistema definitivo. | Convenções técnicas da V1 estão descritas em RN e RF; não são especificação contábil. |
 | Q-016 | Confirmar no Chrome/Edge do usuário o diálogo nativo, a permissão e a retomada do JSON escolhido no computador. | A verificação automatizada usa arquivos reais do armazenamento do navegador, mas substitui o seletor e respostas de permissão do sistema. Não garante integração com toda política/navegador local. |
 | Q-020 | Identificar as condições exatas do relato do SME de contribuição invariável ao mudar a entrada. | Não foi reproduzido erro financeiro com antecipação e custo positivos na 0.1.5. Precisa das condições/print da antecipação ou JSON anonimizado do caso. DEC-022 melhora clareza, não confirma a causa. |
+| Q-022 | Validar uso e apresentação dos cenários/base de 33% com o SME. | A implementação não é garantia de margem após desconto nem previsão de preço real da fábrica. |
+| Q-023 | Implementar e validar os ajustes de usabilidade discutidos em 04/12: negociação na Proposta, disposição dos blocos e composição inline. | Fora do complemento de reajuste futuro 0.1.7; o cálculo da iluminação foi confirmado pelo SME, o incômodo era a navegação. |
 
 ## Esclarecidas
 
@@ -30,6 +32,9 @@
 | Q-018 | Jantar e hotel são por pernoite; compensação inclui o dia trabalhado da volta em viagem com estadia, mas não existe no bate-volta. | DEC-020, RN-014 |
 | Q-019 | O usuário autorizou resolver a organização visual dos itens 2–7 reaproveitando as telas, sem nova regra financeira para os 80%. | DEC-019, RF-015 |
 | Q-021 | Retirar o comportamento flutuante, a coluna de participação e compactar os fornecedores, preservando taxas e margem. | DEC-021, RF-016 |
+| Q-024 | Reajuste da marcenaria anunciado ou estimado; envio após o prazo, sem percentual universal. | DEC-023, RN-016 |
+| Q-025 | Referências escolhidas: marcenaria 2,8 e demais 2,0, meta sugerida de contribuição de 33% antes do desconto. | DEC-024, RN-017/018 |
+| Q-026 | A resposta sobre vendas fechadas direcionou uma previsão mensal, não confirmou simulação/reprecificação retroativa. | DEC-023, RN-019 |
 
 O pedido original de o SME refazer três cenários foi retirado: os cálculos de
 referência cabem ao agente. A conferência de intenção pelo SME ocorre com

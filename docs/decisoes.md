@@ -28,6 +28,8 @@ validação end-to-end.
 | DEC-020 | 01/12/2026 — SME confirmou transporte e diárias da viagem. | Incluir estimativas do carro, preferir combustível calculado sem duplicar o valor manual, almoço por dia, jantar/hotel por noite e compensação em todos os dias trabalhados de uma estadia, inclusive a volta; bate-volta sem compensação. Ver RN-013/014. |
 | DEC-021 | 02/12/2026 — Usuário autorizou os ajustes visuais solicitados pelo SME. | Retirar a fixação na rolagem dos cards, remover a coluna “Participação” dos custos diretos e compactar a tabela sem perder leitura; manter taxas e margem. |
 | DEC-022 | 02/12/2026 — Usuário autorizou explicitar a antecipação junto à entrada, preservando a fórmula atual. | A investigação não reproduziu falha financeira após confirmar a entrada; o cenário específico do SME continua pendente. Mostrar ativação e custo efetivo, sem ligar antecipação automaticamente ou alterar valores antigos. Nova planilha fora desta rodada. |
+| DEC-023 | 04/12/2026 — SME esclareceu o reajuste futuro e pediu previsão mensal de equilíbrio. | Sem garantia; envio após o limite sofre aumento, somente marcenaria, percentual não fixo. Permitir hipótese do gestor. Previsão de vendas baseada na margem média ponderada realizada, sem reprecificar vendas fechadas. |
+| DEC-024 | 04/12/2026 — Usuário escolheu marcenaria 2,8, outros 2,0 e base sugerida para 33% antes do desconto. | Markups editáveis como referências; cálculo de preço total considera custos previstos e despesas e só é aplicado com aceite. A meta não é margem mínima nem garantia após desconto. Preservar índices/valores anteriores. |
 
 A extração de fórmulas confirmou o comportamento observado de deduções,
 gross-up e rateio. Isso é evidência da planilha, não aprovação automática de

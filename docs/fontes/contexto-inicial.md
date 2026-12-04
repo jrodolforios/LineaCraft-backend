@@ -101,3 +101,22 @@ prova a causa do arquivo do SME.
 O usuário autorizou os ajustes de apresentação e a indicação de estado/custo da
 antecipação junto à entrada, sem mudança das regras financeiras. A nova planilha
 enviada no fim da conversa foi explicitamente deixada para outra rodada.
+
+## Venda futura — 03 e 04/12/2026
+
+A planilha VENDA FUTURA exemplifica custo R$ 31.922,40, venda R$ 79.806 e aumento
+de custo de 5%. O multiplicador inicial é 2,5 (acréscimo de 150% sobre o custo),
+não margem de contribuição de 150%. Preservando o multiplicador sobre o custo
+futuro de R$ 33.518,52, venda de referência R$ 83.796,30. Isso não determina a
+contribuição após as despesas do protótipo.
+
+O SME explicou que o preço não é garantido: a fábrica avisa uma data limite e
+cobra aumento em pedidos enviados depois. O aumento afeta marcenaria, sem
+percentual fixo, e ele considerou útil informar estimativas. Pediu contribuição
+desejada de 33% antes do desconto e previsão das vendas restantes pela margem das
+vendas realizadas. O usuário escolheu referências editáveis 2,8/2,0 e preço total
+sugerido com aplicação explícita. Ver DEC-023/024.
+
+Separadamente, o SME confirmou que a composição de iluminação calculou certo;
+reclamou da navegação. Essa questão e a edição comercial na Proposta pertencem a
+outra frente, não são implicitamente implementadas pelo cenário financeiro.

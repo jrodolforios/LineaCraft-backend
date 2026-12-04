@@ -19,6 +19,7 @@
 .entry-financing{padding:12px;border:1px solid #dce7da;border-radius:10px;background:white;min-width:0}.entry-financing .check{min-height:36px;font-weight:650;font-size:12px}.entry-financing-result{display:grid;gap:7px;margin-top:7px}.entry-financing-result .breakdown-row{flex-wrap:wrap;font-size:12px}.entry-financing-result p{font-size:12px;color:#586e60;line-height:1.45}.entry-financing-result strong{font-variant-numeric:tabular-nums}.entry-financing a{display:inline-block;margin-top:8px;font-size:12px}.entry-confirmation-hint{font-size:11px;color:var(--muted);margin-top:-3px}
 @media(max-width:1150px){.pricing-workbench{grid-template-columns:1fr}.pricing-controls .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.negotiation-summary .kpi{padding:14px}.negotiation-summary .kpi .value{font-size:20px}.pricing-workbench{gap:20px}.pricing-table input{min-height:40px}.payment-controls{grid-template-columns:1fr}.travel-totals{align-items:flex-start;flex-direction:column}.negotiation-heading{align-items:stretch}.negotiation-heading>.field{flex-basis:100%}}
+.future-results{display:grid;gap:14px;margin-top:18px}.future-results .table-wrap td{white-space:nowrap}#future-pricing-section .btn{white-space:normal;text-align:center}.target-result{background:var(--mint);padding:18px;border-radius:12px}.target-result strong.target-price{font-size:27px;display:block;margin:8px 0}.forecast-block{margin-top:14px;padding:15px;background:var(--mint);border-radius:10px}.forecast-block strong{font-size:20px;display:block;margin:6px 0}.future-status{margin-bottom:14px}.future-results .actions{margin-top:6px}
 @media(min-width:1450px){.main{padding:38px 48px}.kpi .value{font-size:31px}}
 @media(max-width:1150px){.main{padding:26px}.app{grid-template-columns:190px minmax(0,1fr)}.sidebar{padding:25px 12px}.kpis,.cols3{grid-template-columns:repeat(2,minmax(0,1fr))}.project-layout{grid-template-columns:1fr}.project-list{grid-template-columns:repeat(3,minmax(0,1fr))}.simulation-layout{grid-template-columns:1fr}.supplier-indices{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.app{display:block}.sidebar{position:static;height:auto;padding:18px;gap:18px}.sidebar nav{display:flex;overflow:auto;gap:6px;padding-bottom:4px}.nav-btn{white-space:nowrap;padding:10px;font-size:12px}.nav-btn svg{width:16px;height:16px}.side-foot{display:none}.brand small{display:inline;margin-left:8px}.main{padding:22px 16px}.topbar{align-items:flex-start;flex-direction:column;gap:15px}h1{font-size:27px}.statusbar{align-items:flex-start;flex-direction:column;gap:6px}.hero{padding:24px;display:block}.hero h2{font-size:21px}.hero .btn{margin-top:18px}.cols2,.cols3{grid-template-columns:1fr}.kpis{gap:12px}.kpi{padding:16px}.kpi .value{font-size:22px}.card{padding:20px}.project-list{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.supplier-indices{grid-template-columns:1fr 1fr}.donut-layout{grid-template-columns:135px 1fr;gap:14px}.quote{padding:24px}.quote-header{display:block}.quote-meta{text-align:left;margin-top:16px}.quote-terms{grid-template-columns:1fr}.quote-totals{max-width:none}.app-footer{display:block}.toast{left:16px;right:16px;bottom:16px;max-width:none}.actions .btn{padding:9px 12px}}
@@ -51,7 +52,7 @@
 <script>
 (() => {
   "use strict";
-  const VERSION = "0.1.6", FORMAT = "lineacraft-prototype", SCHEMA = 4;
+  const VERSION = "0.1.7", FORMAT = "lineacraft-prototype", SCHEMA = 5;
   const MAX_MONEY = 100000000000, MAX_TOTAL = 10000000000000;
   class UserError extends Error {}
   const clone = value => structuredClone(value);
@@ -137,21 +138,31 @@
   }
   function calculateProject(p) {
     ensure(p.environments.length > 0,"Adicione um ambiente ao projeto.");
+    const future=p.futurePricing?.appliedScenario;
+    const increased=future && scenarioApplies(future);
     const items = p.environments.flatMap(env => env.items.map(item => {
       const index = p.supplierMarkups.find(m => m.supplierId === item.supplierId);
       ensure(index,`Defina o índice do fornecedor de ${item.name}.`);
       if(item.components?.length) ensure(item.unitCostCents===compositionCost(item.components),`A composição de ${item.name} não corresponde ao custo unitário registrado.`);
-      return {...item,envId:env.id,costCents:safeMoney(Math.round(item.unitCostCents*item.quantity),"Custo do item"),baseCents:safeMoney(Math.round(item.unitCostCents*item.quantity*index.markup),"Preço do item")};
+      const originalCostCents=safeMoney(Math.round(item.unitCostCents*item.quantity),"Custo do item");
+      const factor=increased && future.supplierId===item.supplierId?1+future.increasePct/100:1;
+      return {...item,envId:env.id,originalCostCents,costCents:safeMoney(Math.round(item.unitCostCents*item.quantity*factor),"Custo previsto do item"),baseCents:safeMoney(Math.round(item.unitCostCents*item.quantity*factor*index.markup),"Preço do item")};
     }));
     ensure(items.length > 0,"Adicione pelo menos um item para calcular a proposta.");
     const goodsCost = safeMoney(total(items.map(item => item.costCents)),"Custos diretos");
-    const baseGoods = safeMoney(total(items.map(item => item.baseCents)),"Preço base");
+    let baseGoods = safeMoney(total(items.map(item => item.baseCents)),"Preço base");
     ensure(baseGoods > 0,"Os itens precisam ter um preço base maior que zero.");
     const days = total(p.environments.map(env => env.days));
     if(p.expenses.travelPlan) ensure(p.expenses.travelCents===calculateTravelPlan(p.expenses.travelPlan).totalCents,"A composição da viagem não corresponde ao total registrado.");
     const materials = safeMoney(Math.round(p.expenses.weeklyMaterialsCents / 5 * days * p.expenses.teamCount),"Consumíveis");
     const expenses = safeMoney(p.expenses.travelCents + materials,"Viagem e consumíveis");
     ensure(expenses === 0 || days > 0,"Informe os dias por ambiente para ratear viagem e consumíveis.");
+    if(p.pricingMode==="target") {
+      ensure(p.targetBaseCents>expenses,"A base sugerida precisa superar os repasses. Solicite uma nova sugestão.");
+      const allocated=allocate(p.targetBaseCents-expenses,items.map(item=>item.baseCents));
+      items.forEach((item,index)=>{item.baseCents=allocated[index];});
+      baseGoods=p.targetBaseCents-expenses;
+    }
     let goodsSale;
     if (p.pricingMode === "price") {
       ensure(p.negotiatedPriceCents > expenses,"O preço negociado deve superar o valor protegido de viagem e consumíveis.");
@@ -203,7 +214,48 @@
     const sales = total(projects.map(p => p.result.saleCents));
     const contribution = total(projects.map(p => p.result.contributionCents));
     const fixed = total(s.settings.fixedCosts.map(cost => cost.amountCents));
-    return {projects,salesCents:sales,contributionCents:contribution,fixedCents:fixed,resultCents:contribution-fixed,gapCents:Math.max(0,fixed-contribution),surplusCents:Math.max(0,contribution-fixed),marginPct:sales ? contribution/sales*100 : 0,coveragePct:fixed ? contribution/fixed*100 : null,breakEvenCents:contribution>0 && sales>0 ? Math.ceil(fixed/(contribution/sales)) : null};
+    const gap=Math.max(0,fixed-contribution);
+    let remainingSales=gap===0?0:contribution>0 && sales>0?Math.ceil(gap/(contribution/sales)):null;
+    let forecastReason=remainingSales===null?"Não há margem realizada positiva. Registre vendas fechadas para estimar sem assumir uma margem fictícia.":"";
+    if(remainingSales!==null && (!Number.isSafeInteger(remainingSales) || remainingSales>MAX_TOTAL)) {remainingSales=null;forecastReason="A previsão excede o limite monetário suportado. A margem positiva é insuficiente para apresentar uma estimativa confiável nesse intervalo.";}
+    return {projects,salesCents:sales,contributionCents:contribution,fixedCents:fixed,resultCents:contribution-fixed,gapCents:gap,surplusCents:Math.max(0,contribution-fixed),marginPct:sales ? contribution/sales*100 : 0,coveragePct:fixed ? contribution/fixed*100 : null,breakEvenCents:contribution>0 && sales>0 ? Math.ceil(fixed/(contribution/sales)) : null,remainingSalesCents:remainingSales,forecastUnavailableReason:forecastReason};
+  }
+  function scenarioApplies(scenario) {
+    return scenario.source==="estimated" || scenario.orderDate>scenario.deadlineDate;
+  }
+  function suggestTargetPrice(p,scenario,targetPct=33) {
+    ensure(p.status==="draft","A sugestão é somente para propostas em negociação.");
+    ensure(Number.isFinite(targetPct) && targetPct>0 && targetPct<100,"Informe uma meta de contribuição válida.");
+    const preview=clone(p);
+    preview.futurePricing={...preview.futurePricing,appliedScenario:scenario?clone(scenario):null};
+    preview.pricingMode="target";
+    preview.discountPct=0;
+    const days=total(preview.environments.map(env=>env.days));
+    const expenses=preview.expenses.travelCents+Math.round(preview.expenses.weeklyMaterialsCents/5*days*preview.expenses.teamCount);
+    const evaluate=price=>{preview.targetBaseCents=price;return calculateProject(preview);};
+    let low=Math.max(expenses+1,preview.payment.entryCents);
+    ensure(low<=MAX_MONEY,"A entrada ou os custos excedem o limite do preço sugerido.");
+    let result=evaluate(low);
+    if(result.marginPct>=targetPct) return {priceCents:low,result};
+    ensure(preview.payment.installmentCount>0,"A meta exige aumentar o preço. Informe parcelas para o saldo ou ajuste a entrada.");
+    const rt=preview.rates.rtPct/100;
+    const commissions=rt+(1-rt)*(preview.rates.salesPct+preview.rates.checkerPct)/100;
+    const financing=preview.payment.anticipate?total(Array.from({length:preview.payment.installmentCount},(_,index)=>{
+      const daysAhead=Math.max(0,(dateNumber(addDays(preview.payment.firstDueDate,index*preview.payment.intervalDays))-dateNumber(preview.payment.referenceDate))/86400000);
+      return preview.payment.monthlyRatePct/100*daysAhead/30;
+    }))/preview.payment.installmentCount:0;
+    ensure(1-commissions-preview.rates.taxPct/100-financing>targetPct/100,"A meta não é viável com estas taxas, comissões e prazos. Ajuste as condições antes de pedir uma sugestão.");
+    let high=Math.min(MAX_MONEY,Math.max(low*2,low+100));
+    result=evaluate(high);
+    while(result.marginPct<targetPct && high<MAX_MONEY) {low=high;high=Math.min(MAX_MONEY,high*2);result=evaluate(high);}
+    ensure(result.marginPct>=targetPct,"A meta não foi alcançada dentro do limite de preço suportado.");
+    while(high-low>1) {
+      const mid=Math.floor((low+high)/2),candidate=evaluate(mid);
+      if(candidate.marginPct>=targetPct) {high=mid;result=candidate;} else low=mid;
+    }
+    result=evaluate(high);
+    ensure(result.marginPct>=targetPct,"Não foi possível confirmar a meta após o arredondamento.");
+    return {priceCents:high,result};
   }
   function pricingRows(p,result) {
     const rows=p.supplierMarkups.map(index=>{
@@ -245,7 +297,10 @@
     for (const key of ["rtPct","salesPct","checkerPct","taxPct","anticipationMonthlyPct"]) number(s.settings.defaults[key],0,100,key);
     cash(s.settings.defaults.weeklyMaterialsCents,"Consumíveis semanais");
     array(s.suppliers,300,"Fornecedores"); const supplierIds = ids(s.suppliers,"Fornecedores");
-    s.suppliers.forEach(item => { object(item,["id","name","markup"],"Fornecedor"); string(item.name,"Fornecedor"); number(item.markup,.01,100,"Markup"); });
+    s.suppliers.forEach(item => {
+      object(item,["id","name","markup",...(schema>=5?["costRole"]:[])],"Fornecedor");string(item.name,"Fornecedor");number(item.markup,.01,100,"Markup");
+      if(schema>=5) ensure(["joinery","other","unspecified"].includes(item.costRole),"Tipo de fornecedor inválido.");
+    });
     array(s.clients,500,"Clientes"); const clientIds = ids(s.clients,"Clientes");
     s.clients.forEach(item => { object(item,["id","name","contact"],"Cliente"); string(item.name,"Cliente"); optionalText(item.contact,"Contato"); });
     if(schema>=3) {
@@ -255,10 +310,21 @@
     array(s.projects,500,"Projetos"); const projectIds = ids(s.projects,"Projetos");
     s.projects.forEach(p => {
       const label = "Projeto "+p.name;
-      object(p,["id","name","clientId","status","closedDate","pricingMode","discountPct","negotiatedPriceCents","supplierMarkups","environments","expenses","rates","payment","proposal"],"Projeto");
+      object(p,["id","name","clientId","status","closedDate","pricingMode","discountPct","negotiatedPriceCents","supplierMarkups","environments","expenses","rates","payment","proposal",...(schema>=5?["futurePricing","targetBaseCents"]:[])],"Projeto");
       string(p.name,"Nome do projeto"); ensure(clientIds.has(p.clientId),label+": cliente não encontrado.");
       ensure(["draft","closed"].includes(p.status),label+": situação inválida."); if (p.status==="closed") date(p.closedDate,"Data de fechamento"); else ensure(p.closedDate==="",label+": proposta não pode ter data de fechamento.");
-      ensure(["discount","price"].includes(p.pricingMode),label+": modo de preço inválido."); number(p.discountPct,0,99.99,"Desconto"); cash(p.negotiatedPriceCents,"Preço negociado");
+      ensure(["discount","price",...(schema>=5?["target"]:[])].includes(p.pricingMode),label+": modo de preço inválido."); number(p.discountPct,0,99.99,"Desconto"); cash(p.negotiatedPriceCents,"Preço negociado");
+      if(schema>=5) {
+        cash(p.targetBaseCents,"Base sugerida");object(p.futurePricing,["scenario","appliedScenario"],"Reajuste futuro");
+        for(const scenario of [p.futurePricing.scenario,p.futurePricing.appliedScenario]) {
+          if(scenario===null) continue;
+          object(scenario,["supplierId","increasePct","source","deadlineDate","orderDate"],"Cenário de reajuste");
+          ensure(s.suppliers.some(item=>item.id===scenario.supplierId && item.costRole==="joinery"),"O reajuste deve apontar para um fornecedor de marcenaria.");
+          number(scenario.increasePct,0,100,"Reajuste");ensure(["announced","estimated"].includes(scenario.source),"Origem do reajuste inválida.");
+          date(scenario.orderDate,"Envio previsto");if(scenario.source==="announced") date(scenario.deadlineDate,"Limite sem aumento");else ensure(scenario.deadlineDate==="" || validDate(scenario.deadlineDate),"Prazo de reajuste inválido.");
+        }
+        if(p.pricingMode==="target") ensure(p.targetBaseCents>0,"Informe a base sugerida antes de usar esse modo.");
+      }
       array(p.supplierMarkups,300,"Índices"); const used = new Set();
       p.supplierMarkups.forEach(index => { object(index,["supplierId","markup"],"Índice"); ensure(supplierIds.has(index.supplierId) && !used.has(index.supplierId),"Índice de fornecedor inválido ou duplicado."); used.add(index.supplierId); number(index.markup,.01,100,"Markup do projeto"); });
       array(p.environments,50,"Ambientes"); ids(p.environments,"Ambientes"); const itemIds = new Set();
@@ -312,7 +378,7 @@
     ensure(typeof text==="string" && text.length<=5*1024*1024,"O arquivo deve ter no máximo 5 MB.");
     let parsed;
     try { parsed=JSON.parse(text); } catch (error) { if (error instanceof SyntaxError) throw new UserError("O arquivo não contém um JSON válido. Seus dados atuais foram preservados."); throw error; }
-    if(parsed?.format===FORMAT && [1,2,3].includes(parsed.schemaVersion)) {
+    if(parsed?.format===FORMAT && [1,2,3,4].includes(parsed.schemaVersion)) {
       const oldSchema=parsed.schemaVersion;
       validateState(parsed,oldSchema);
       parsed.schemaVersion=SCHEMA;
@@ -322,18 +388,23 @@
         if(oldSchema===1) item.components=[];
         if(oldSchema<3) {item.unit="";item.components.forEach(part => { part.unit=""; });}
       })));
-      parsed.projects.forEach(p=>{p.expenses.travelPlan=null;});
+      parsed.projects.forEach(p=>{
+        if(oldSchema<4) p.expenses.travelPlan=null;
+        p.futurePricing={scenario:null,appliedScenario:null};p.targetBaseCents=0;
+      });
+      parsed.suppliers.forEach(supplier=>{supplier.costRole="unspecified";});
     }
     return validateState(parsed);
   }
   function newProject(s,name,clientId,date=today()) {
-    return {id:uid("project"),name,clientId,status:"draft",closedDate:"",pricingMode:"discount",discountPct:0,negotiatedPriceCents:0,supplierMarkups:s.suppliers.map(item => ({supplierId:item.id,markup:item.markup})),environments:[],expenses:{travelCents:0,travelPlan:null,weeklyMaterialsCents:s.settings.defaults.weeklyMaterialsCents,teamCount:1},rates:{rtPct:s.settings.defaults.rtPct,salesPct:s.settings.defaults.salesPct,checkerPct:s.settings.defaults.checkerPct,taxPct:s.settings.defaults.taxPct},payment:{entryCents:0,installmentCount:3,firstDueDate:addDays(date,30),intervalDays:30,anticipate:false,referenceDate:date,monthlyRatePct:s.settings.defaults.anticipationMonthlyPct},proposal:{validUntil:addDays(date,15),deliveryText:"A combinar com o cliente",installationText:"Conforme agenda de montagem",notes:""}};
+    return {id:uid("project"),name,clientId,status:"draft",closedDate:"",pricingMode:"discount",discountPct:0,negotiatedPriceCents:0,targetBaseCents:0,futurePricing:{scenario:null,appliedScenario:null},supplierMarkups:s.suppliers.map(item => ({supplierId:item.id,markup:item.markup})),environments:[],expenses:{travelCents:0,travelPlan:null,weeklyMaterialsCents:s.settings.defaults.weeklyMaterialsCents,teamCount:1},rates:{rtPct:s.settings.defaults.rtPct,salesPct:s.settings.defaults.salesPct,checkerPct:s.settings.defaults.checkerPct,taxPct:s.settings.defaults.taxPct},payment:{entryCents:0,installmentCount:3,firstDueDate:addDays(date,30),intervalDays:30,anticipate:false,referenceDate:date,monthlyRatePct:s.settings.defaults.anticipationMonthlyPct},proposal:{validUntil:addDays(date,15),deliveryText:"A combinar com o cliente",installationText:"Conforme agenda de montagem",notes:""}};
   }
   function createExample() {
     const fixedNames=["Aluguel","Energia","Água","Internet","Contabilidade","Limpeza","Licenças de programas","Apresentação de projetos","Salários dos montadores","Salário do vendedor","Retirada do sócio","Empréstimos"];
     const fixedValues=[20000,1200,60,130,1200,1200,2800,500,6000,1621,30000,15289];
     const s={format:FORMAT,schemaVersion:SCHEMA,appVersion:VERSION,settings:{company:{name:"Studio Linha & Forma",contact:""},fixedCosts:fixedNames.map((name,i) => ({id:"fixed-"+i,name,amountCents:fixedValues[i]*100})),defaults:{rtPct:10,salesPct:4,checkerPct:2,taxPct:10,weeklyMaterialsCents:22500,anticipationMonthlyPct:3}},suppliers:[{id:"furniture",name:"Fábrica Horizonte",markup:2.5},{id:"light",name:"Luz & Forma",markup:2.5},{id:"glass",name:"Vidros & Metais",markup:2.5},{id:"wood",name:"Ateliê Madeira",markup:2.5},{id:"upholstery",name:"Estofados Essência",markup:2.5}],clients:["Jardim","Lago","Alameda","Vila","Horizonte"].map((name,i) => ({id:"client-"+i,name:"Cliente "+name,contact:""})),catalog:exampleCatalog(),projects:[],ui:{month:"2026-11",selectedProjectId:"example-proposal",view:"dashboard",registrationTab:"company"}};
     const p=newProject(s,"Residência Horizonte","client-4","2026-11-30"); p.id="example-proposal"; p.discountPct=20; p.expenses.travelCents=810000;
+    s.suppliers.forEach(supplier=>{supplier.costRole=supplier.id==="furniture"?"joinery":"other";supplier.markup=supplier.costRole==="joinery"?2.8:2;});
     const lines=[
       ["Suíte",10,[["Marcenaria da suíte","furniture",20000],["Iluminação","light",765.3],["Espelho do closet","glass",2000],["Espelho do banheiro","glass",2500],["Cabeceira arredondada","wood",1800],["Cabeceira estofada","upholstery",2300]]],
       ["Sala de TV e área gourmet",10,[["Marcenaria da sala","furniture",25000],["Iluminação","light",353.4],["Espelho do lavabo","glass",1500],["Porta coplanar","wood",3000]]],
@@ -388,10 +459,11 @@
       return operation;
     }
   }
-  globalThis.LineaCraft={calculateProject,calculateTravelPlan,pricingRows,monthlySummary,validateState,parseJSON,createExample,copyCatalogItem,parseMoneyInput,moneyInputValue,allocate,addDays,serializeWorkingState,WorkingFileWriter,UserError};
+  globalThis.LineaCraft={calculateProject,calculateTravelPlan,pricingRows,scenarioApplies,suggestTargetPrice,newProject,monthlySummary,validateState,parseJSON,createExample,copyCatalogItem,parseMoneyInput,moneyInputValue,allocate,addDays,serializeWorkingState,WorkingFileWriter,UserError};
   if (typeof document==="undefined") return;
 
   let state=createExample(), savedSnapshot=JSON.stringify(state), fileName="Exemplo demonstrativo";
+  let futureSuggestion=null;
   let workingFile=null,rememberedHandle=null,sessionReady=false,requestedSnapshot=null,pendingSaves=0,saveError="",bindingWarning="",fileActionRunning=false;
   let toastTimer;
   const $=selector => document.querySelector(selector);
@@ -551,7 +623,7 @@
     return `<div class="card hero"><div><p class="eyebrow">Planeje. Negocie. Cresça.</p><h2>Uma venda boa começa com clareza.</h2><p>Acompanhe quanto cada projeto contribui para o mês — e saiba o que muda antes de oferecer um desconto.</p></div><button class="btn" data-action="nav" data-view="simulation">Simular uma venda <span aria-hidden="true">↗</span></button></div>
       <div class="card-head"><div><h2>Panorama de ${escape(monthLabel(state.ui.month))}</h2><p>Somente vendas fechadas, pela data de fechamento. Recebimentos não são faturamento do mês.</p></div>${field("Mês","month",state.ui.month,"month",{id:"dashboard-month",bind:"month"})}</div>
       <div class="grid kpis">${kpi("Vendas fechadas",money(summary.salesCents),`${summary.projects.length} projetos no mês`)}${kpi("Contribuição do mês",money(summary.contributionCents),`${percent(summary.marginPct)} de margem ponderada`,true)}${kpi("Custos fixos",money(summary.fixedCents),"Inclui retirada do sócio e empréstimos")}${kpi(summary.resultCents>0?"Resultado estimado do mês":summary.resultCents===0?"Ponto de equilíbrio":"Falta cobrir",money(Math.abs(summary.resultCents)),summary.resultCents>0?"Após os custos informados; não é lucro líquido contábil":summary.resultCents===0?"Contribuição igual aos custos fixos informados":"Não é uma meta de faturamento")}</div>
-      <div class="grid cols2"><section class="card"><div class="card-head"><div><h2>Equilíbrio do mês</h2><p>Contribuição que cobre os custos fixos</p></div><span class="badge">Realizado</span></div><div class="coverage-number">${summary.coveragePct===null?"Sem custos fixos":percent(summary.coveragePct)}</div><div class="progress" role="img" aria-label="${escape(percent(summary.coveragePct || 0))} dos custos fixos cobertos"><span style="width:${covered}%"></span></div><div class="split-label"><span>${money(summary.contributionCents)} em contribuição</span><span>${money(summary.fixedCents)} em custos</span></div><p class="note section-gap">${summary.breakEvenCents!==null?`Com a margem realizada de ${percent(summary.marginPct)}, o ponto de equilíbrio estimado é ${money(summary.breakEvenCents)} em vendas.`:"Sem contribuição positiva, não há ponto de equilíbrio estimável pela margem realizada."}</p></section>
+      <div class="grid cols2"><section class="card"><div class="card-head"><div><h2>Equilíbrio do mês</h2><p>Contribuição que cobre os custos fixos</p></div><span class="badge">Realizado</span></div><div class="coverage-number">${summary.coveragePct===null?"Sem custos fixos":percent(summary.coveragePct)}</div><div class="progress" role="img" aria-label="${escape(percent(summary.coveragePct || 0))} dos custos fixos cobertos"><span style="width:${covered}%"></span></div><div class="split-label"><span>${money(summary.contributionCents)} em contribuição</span><span>${money(summary.fixedCents)} em custos</span></div><p class="note section-gap">${summary.breakEvenCents!==null?`Com a margem realizada de ${percent(summary.marginPct)}, o ponto de equilíbrio estimado é ${money(summary.breakEvenCents)} em vendas.`:"Sem contribuição positiva, não há ponto de equilíbrio estimável pela margem realizada."}</p><div class="forecast-block" id="remaining-sales-forecast"><small>Previsão de vendas adicionais para cobrir os custos fixos</small>${summary.remainingSalesCents===null?`<strong>Sem previsão disponível</strong><p class="muted">${escape(summary.forecastUnavailableReason)}</p>`:`<strong>${money(summary.remainingSalesCents)}</strong><p class="muted">${summary.remainingSalesCents===0?"Os custos fixos informados já estão cobertos.":`Contribuição faltante ÷ margem ponderada de ${percent(summary.marginPct)}. Supõe a mesma margem nas próximas vendas; não é garantia de faturamento.`}</p>`}</div></section>
       <section class="card"><div class="card-head"><div><h2>A evolução do seu mês</h2><p>Valores acumulados por data de fechamento</p></div></div>${lineChart(summary)}</section></div>
       <div class="grid cols2 section-gap"><section class="card"><div class="card-head"><div><h2>Vendas que fazem o mês</h2><p>Contribuição de cada projeto fechado</p></div></div>${summary.projects.length?`<div class="table-wrap"><table class="monthly-sales"><thead><tr><th>Projeto</th><th class="num">Venda</th><th class="num">Contribuição</th></tr></thead><tbody>${summary.projects.map(({project,result:r}) => `<tr><td><button class="table-link" data-action="select-project" data-id="${project.id}" data-view="projects">${escape(project.name)}</button><br><small>${dateLabel(project.closedDate)}</small></td><td class="num">${money(r.saleCents)}</td><td class="num"><strong class="${r.contributionCents<0?"negative":"positive"}">${money(r.contributionCents)}</strong><br><small>${percent(r.marginPct)}</small></td></tr>`).join("")}</tbody><tfoot><tr><th scope="row">Total do mês</th><td class="num">${money(summary.salesCents)}</td><td class="num"><strong class="${summary.contributionCents<0?"negative":"positive"}">${money(summary.contributionCents)}</strong><br><small>${percent(summary.marginPct)} ponderada</small></td></tr></tfoot></table></div>`:'<div class="empty">Nenhuma venda fechada neste mês.</div>'}</section>
       <section class="card"><div class="card-head"><div><h2>E se fecharmos este projeto?</h2><p>Hipótese separada do resultado realizado</p></div></div>${state.projects.length?projectSelect():""}${result&&!result.error&&p.status==="draft"?`<div class="scenario-summary section-gap"><h3>${escape(p.name)}</h3><p>Somaria <strong>${money(result.contributionCents)}</strong> em contribuição, levando o mês a <strong>${money(summary.contributionCents+result.contributionCents)}</strong>.</p><p>Depois dessa venda, faltariam <strong>${money(Math.max(0,summary.fixedCents-summary.contributionCents-result.contributionCents))}</strong> para cobrir os custos fixos.</p></div><button class="btn soft section-gap" data-action="nav" data-view="simulation">Explorar negociação</button>`:result?.error?errorBox(result.error):'<div class="note section-gap">Selecione uma proposta em negociação para explorar o impacto no mês. Vendas já fechadas não são contadas duas vezes.</div>'}</section></div>
@@ -562,7 +634,7 @@
     let body="";
     if(tab==="company") body=`<section class="card"><div class="card-head"><div><h2>A identidade do seu negócio</h2><p>Estas informações aparecem na proposta ao cliente.</p></div></div><form data-form="company"><div class="form-grid">${field("Nome da empresa","name",state.settings.company.name,"text",{required:true})}${field("Contato comercial","contact",state.settings.company.contact)}</div><button class="btn section-gap" type="submit">Aplicar à empresa</button></form></section>`;
     if(tab==="fixed") body=`<section class="card"><div class="card-head"><div><h2>Custos fixos mensais</h2><p>Preencha conforme a realidade do gestor. Total: ${money(fixedTotal())}.</p></div><button class="btn soft" data-action="edit-fixed">Adicionar custo</button></div><div class="table-wrap"><table><thead><tr><th>Despesa</th><th class="num">Mensal</th><th>Ações</th></tr></thead><tbody>${state.settings.fixedCosts.map(item => `<tr><td>${escape(item.name)}</td><td class="num">${money(item.amountCents)}</td><td><button class="btn secondary small" data-action="edit-fixed" data-id="${item.id}">Editar</button> <button class="icon-btn" aria-label="Excluir ${escape(item.name)}" data-action="delete-fixed" data-id="${item.id}">Excluir</button></td></tr>`).join("")}</tbody></table></div>${state.settings.fixedCosts.length?"":'<div class="empty">Cadastre as despesas mensais da empresa.</div>'}<p class="note section-gap">Estes valores recorrentes são usados no mês selecionado. Histórico de alterações de custos por competência fica fora da V1.</p></section>`;
-    if(tab==="suppliers") body=`<section class="card"><div class="card-head"><div><h2>Fornecedores e seus índices</h2><p>Markup é multiplicador do custo, não percentual de margem.</p></div><button class="btn soft" data-action="edit-supplier">Novo fornecedor</button></div><div class="table-wrap"><table><thead><tr><th>Fornecedor</th><th class="num">Markup padrão</th><th>Ações</th></tr></thead><tbody>${state.suppliers.map(item => `<tr><td><strong>${escape(item.name)}</strong></td><td class="num">${item.markup.toLocaleString("pt-BR")}×</td><td><button class="btn secondary small" data-action="edit-supplier" data-id="${item.id}">Editar</button> <button class="icon-btn" data-action="delete-supplier" data-id="${item.id}" aria-label="Excluir ${escape(item.name)}">Excluir</button></td></tr>`).join("")}</tbody></table></div><p class="note section-gap">Cada projeto guarda seus índices. Alterar o padrão não modifica automaticamente projetos existentes nem vendas fechadas.</p></section>`;
+    if(tab==="suppliers") body=`<section class="card"><div class="card-head"><div><h2>Fornecedores e seus índices</h2><p>Referências: marcenaria 2,8×; demais fornecedores 2,0×. Editáveis, sem garantir margem.</p></div><button class="btn soft" data-action="edit-supplier">Novo fornecedor</button></div><div class="table-wrap"><table><thead><tr><th>Fornecedor</th><th>Tipo</th><th class="num">Markup padrão</th><th>Ações</th></tr></thead><tbody>${state.suppliers.map(item => `<tr><td><strong>${escape(item.name)}</strong></td><td>${{joinery:"Marcenaria",other:"Outros",unspecified:"Não informado"}[item.costRole]}</td><td class="num">${item.markup.toLocaleString("pt-BR")}×</td><td><button class="btn secondary small" data-action="edit-supplier" data-id="${item.id}">Editar</button> <button class="icon-btn" data-action="delete-supplier" data-id="${item.id}" aria-label="Excluir ${escape(item.name)}">Excluir</button></td></tr>`).join("")}</tbody></table></div><p class="note section-gap">Cada projeto guarda seus índices. Alterar o padrão não modifica projetos existentes. Arquivos antigos preservam os índices e precisam de classificação explícita para usar reajustes. O orçamento demonstrativo mantém seus índices históricos de 2,5×.</p></section>`;
     if(tab==="clients") body=`<section class="card"><div class="card-head"><div><h2>Clientes</h2><p>Dados básicos para organizar projetos e propostas.</p></div><button class="btn soft" data-action="edit-client">Novo cliente</button></div><div class="table-wrap"><table><thead><tr><th>Nome</th><th>Contato</th><th>Ações</th></tr></thead><tbody>${state.clients.map(item => `<tr><td><strong>${escape(item.name)}</strong></td><td>${escape(item.contact) || "—"}</td><td><button class="btn secondary small" data-action="edit-client" data-id="${item.id}">Editar</button> <button class="icon-btn" data-action="delete-client" data-id="${item.id}" aria-label="Excluir ${escape(item.name)}">Excluir</button></td></tr>`).join("")}</tbody></table></div></section>`;
     if(tab==="catalog") body=`<section class="card"><div class="card-head"><div><h2>Catálogo de itens</h2><p>Materiais e serviços reutilizáveis, sem controle de estoque.</p></div><button class="btn soft" data-action="edit-catalog">+ Novo item</button></div>${catalogBrowser("manage")}<p class="note section-gap">Os custos são referências. Nome, unidade e custo são copiados ao usar o item; editar ou excluir o catálogo não altera projetos existentes. Fornecedor e markup continuam definidos no projeto. A categoria serve apenas para organizar.</p></section>`;
     if(tab==="defaults") {
@@ -606,7 +678,7 @@
   }
   function projectResult(p) {
     const result=calc(p);
-    return result.error?errorBox(result.error):`<div class="grid cols3">${kpi("Custo dos itens",money(result.goodsCostCents))}${kpi("Viagem + consumíveis",money(result.expensesCents))}${kpi("Preço atual",money(result.saleCents))}</div>`;
+    return result.error?errorBox(result.error):`${p.futurePricing.appliedScenario?'<p class="note section-gap">Há um cenário de custo previsto aplicado. Os custos unitários nos itens continuam sendo os de origem; use Controle da venda para comparar ou remover o cenário explicitamente.</p>':""}<div class="grid cols3">${kpi(p.futurePricing.appliedScenario?"Custos previstos dos itens":"Custo dos itens",money(result.goodsCostCents))}${kpi("Viagem + consumíveis",money(result.expensesCents))}${kpi("Preço atual",money(result.saleCents))}</div>`;
   }
   const simValue=(key,values)=>`<span data-sim-value="${escape(key)}">${escape(values[key] ?? "—")}</span>`;
   function simulationValues(p,result) {
@@ -645,6 +717,38 @@
     else message="Este custo é descontado da contribuição. Uma entrada maior pode reduzi-lo.";
     return `<span class="badge${p.payment.anticipate?"":" gray"}">${p.payment.anticipate?"Antecipação ativada":"Antecipação desativada"}</span><div class="breakdown-row"><span>Custo de antecipação</span><strong>${result.error?"—":money(result.anticipationCents)}</strong></div><p>${escape(message)}</p>`;
   }
+  function futurePricingPanel(p) {
+    const scenario=p.futurePricing.scenario,source=scenario?.source || "none",disabled=p.status==="closed";
+    const suppliers=state.suppliers.filter(s=>s.costRole==="joinery");
+    const applied=p.futurePricing.appliedScenario;
+    return `<section class="card" id="future-pricing-section"><div class="card-head"><div><h2>Venda futura e meta de contribuição</h2><p>Planejamento opcional. Nada é aplicado por data ou mudança de cadastro.</p></div></div><div class="future-status note">${applied?`Custo previsto aplicado: ${escape(supplierName(applied.supplierId))}, ${percent(applied.increasePct)} (${applied.source==="estimated"?"estimativa":"anunciado"}). Premissas copiadas para o projeto; alterações abaixo não mudam essa cópia.`:"O projeto usa os custos registrados, sem reajuste aplicado."}${p.pricingMode==="target"?`<br>Base sugerida adotada sem desconto: ${money(p.targetBaseCents)}. O desconto comercial pode reduzir a margem abaixo de 33%.`:""}</div>${disabled?'<p class="note">Venda fechada: não há reprecificação ou simulação de reajuste retroativa. Reabra explicitamente para alterar a negociação.</p>':`<form data-form="future-pricing"><div class="form-grid">${field("Tipo de cenário","source",source,"select",{options:option("none","Só meta de 33% — sem reajuste",source)+option("announced","Reajuste anunciado pela fábrica",source)+option("estimated","Estimativa de reajuste do gestor",source)})}${field("Fornecedor de marcenaria","supplierId",scenario?.supplierId || "","select",{options:option("","Selecione a marcenaria",scenario?.supplierId || "")+suppliers.map(s=>option(s.id,s.name,scenario?.supplierId)).join("")})}${field("Reajuste previsto (%)","increasePct",scenario?.increasePct || 0,"number",{max:100})}${field("Envio previsto do pedido","orderDate",scenario?.orderDate || today(),"date")}${field("Último dia de envio sem aumento","deadlineDate",scenario?.deadlineDate || "","date",{hint:"Para reajuste anunciado: na data limite ainda não aplica; após ela aplica."})}<p class="note">Na estimativa do gestor, o percentual informado é uma hipótese para a compra futura. A data registra a previsão; não existe garantia de preço.</p></div><button class="btn secondary section-gap" type="submit">Guardar premissas, sem aplicar custos</button></form>${suppliers.length?"":'<p class="note warning section-gap">Classifique o fornecedor como Marcenaria em Cadastros para selecionar um reajuste. Os índices antigos não serão alterados.</p>'}<div class="actions section-gap"><button class="btn soft" data-action="suggest-target-price">Calcular preço para 33% antes do desconto</button>${scenario?'<button class="btn secondary" data-action="apply-future-cost">Aplicar custo previsto, mantendo o preço atual</button>':""}${applied?'<button class="btn secondary" data-action="remove-future-cost">Remover custo previsto, mantendo o preço atual</button>':""}</div><div class="future-results" id="future-results"></div>`}</section>`;
+  }
+  function refreshFutureForm(form) {
+    const source=form.elements.source.value;
+    for(const name of ["supplierId","increasePct","orderDate","deadlineDate"]) form.elements[name].disabled=source==="none" || name==="deadlineDate" && source!=="announced";
+  }
+  function refreshFutureResults(p) {
+    const container=$("#future-results");if(!container) return;
+    const current=calc(p),scenario=p.futurePricing.scenario;
+    if(current.error) {container.innerHTML='<p class="note">Complete o projeto e corrija o pagamento antes de avaliar o cenário.</p>';return;}
+    const preview=clone(p);
+    preview.pricingMode="price";preview.negotiatedPriceCents=current.saleCents;
+    preview.futurePricing.appliedScenario=scenario?clone(scenario):null;
+    const projected=calc(preview);
+    if(projected.error) {container.innerHTML=errorBox(projected.error);return;}
+    const original=total(current.environments.flatMap(env=>env.items.map(item=>item.originalCostCents)));
+    let html=`<p class="note">${scenario?(scenario.source==="announced"?(scenarioApplies(scenario)?"Envio após o prazo: o reajuste entra no custo previsto.":"Envio até o prazo informado: não aplica o reajuste."):"Estimativa do gestor: reajuste projetado, não confirmado pela fábrica."):"Sem reajuste nas premissas: a meta usa os custos registrados."}</p><div class="table-wrap"><table><thead><tr><th>Comparação</th><th class="num">Valor</th></tr></thead><tbody><tr><td>Custos registrados dos itens (origem)</td><td class="num">${money(original)}</td></tr><tr><td>Custos dos itens no cenário</td><td class="num">${money(projected.goodsCostCents)}</td></tr><tr><td>Contribuição mantendo a venda de ${money(current.saleCents)}</td><td class="num">${money(projected.contributionCents)} · ${percent(projected.marginPct)}</td></tr></tbody></table></div>`;
+    if(futureSuggestion?.snapshot===JSON.stringify(p)) {
+      if(futureSuggestion.error) html+=errorBox(futureSuggestion.error);
+      else {
+        const suggestion=futureSuggestion.value;
+        const after=clone(preview);after.pricingMode="target";after.targetBaseCents=suggestion.priceCents;
+        const discounted=calc(after);
+        html+=`<div class="target-result"><h3>Preço sugerido antes do desconto</h3><strong class="target-price">${money(suggestion.priceCents)}</strong><p>Contribuição calculada: ${percent(suggestion.result.marginPct)}. Inclui custos previstos, imposto, comissões e antecipação nas condições informadas. ${suggestion.result.marginPct>33.01?"A entrada informada impõe um preço mínimo acima do necessário para a meta; ajuste a entrada se quiser uma margem próxima de 33%.":"Arredondamento pode deixar a margem ligeiramente acima da meta."}</p><p class="section-gap">${discounted.error?escape(discounted.error):`Com desconto de ${percent(p.discountPct)}: venda ${money(discounted.saleCents)}, contribuição ${money(discounted.contributionCents)} (${percent(discounted.marginPct)}). Repasses de viagem/consumíveis preservados.`}</p><button class="btn section-gap" data-action="apply-target-price" ${discounted.error?"disabled":""}>Aplicar base sugerida e custo previsto</button></div>`;
+      }
+    }
+    container.innerHTML=html;
+  }
   function refreshSimulation(p) {
     const result=calc(p);
     $("#simulation-error").innerHTML=result.error?errorBox(result.error):"";
@@ -656,7 +760,8 @@
     $("#month-impact").innerHTML=result.error?'<div class="note">Corrija as condições para calcular o impacto mensal.</div>':monthImpact(p,result);
     $("#negative-contribution-note").hidden=!!result.error || result.contributionCents>=0;
     $("#entry-financing-result").innerHTML=entryFinancingResult(p,result);
-    for(const [selector,active,value] of [["#commercial-discount",p.pricingMode==="discount",String(p.discountPct)],["#commercial-price",p.pricingMode==="price",moneyInputValue(p.negotiatedPriceCents)]]) {
+    refreshFutureResults(p);
+    for(const [selector,active,value] of [["#commercial-discount",p.pricingMode!=="price",String(p.discountPct)],["#commercial-price",p.pricingMode==="price",moneyInputValue(p.negotiatedPriceCents)]]) {
       const wrapper=$(selector),input=wrapper.querySelector("input");
       wrapper.hidden=!active;input.disabled=p.status==="closed"||!active;
       if(!active) {input.value=value;input.removeAttribute("aria-invalid");delete input.dataset.pending;wrapper.querySelector(".field-error").textContent="";}
@@ -667,8 +772,8 @@
     const disabled=p.status==="closed",result=calc(p),values=result.error?{}:simulationValues(p,result);
     return `<div class="negotiation-page"><div class="negotiation-heading">${projectSelect()}<div class="negotiation-actions">${statusBadge(p)}<button class="btn secondary small" data-action="nav" data-view="projects">Parametrizar projeto</button></div></div><div class="negotiation-summary" id="simulation-summary"></div><div id="simulation-error" class="sim-error"></div>
       <section class="card" id="pricing-workbench"><div class="card-head"><div><h2>Formação do preço e condições</h2><p>Custos, índices e negociação no mesmo lugar. ${disabled?"Venda fechada: reabra em Projetos e vendas para editar.":"Ajustes ficam neste projeto; confira o status de gravação no topo."}</p></div></div><div class="pricing-workbench"><div><h3>Custos diretos</h3><p class="pricing-caption">Ajuste os índices por fornecedor. Viagem e consumíveis preservam seu custo final.</p>${pricingTable(p,values)}<h3 class="pricing-subheading">Custos sobre a venda</h3><p class="pricing-caption">Base RT: ${simValue("rtBase",values)}. Base vendedor/conferente após RT: ${simValue("commissionBase",values)}.</p>${chargesTable(p,values)}<div class="pricing-final"><div><small>Custo variável total</small><strong>${simValue("costs",values)}</strong></div><div><small>Contribuição</small><strong data-sim-contribution>${simValue("contribution",values)} · ${simValue("margin",values)}</strong></div></div><p class="note warning section-gap" id="negative-contribution-note" hidden>Contribuição negativa nesta condição. Não há margem mínima ou bloqueio comercial; avalie antes de fechar.</p></div>
-      <div class="pricing-controls"><h3>Negociação</h3>${field("Como negociar","pricingMode",p.pricingMode,"select",{bind:"project:pricingMode",disabled,options:option("discount","Aplicar desconto ao preço-base",p.pricingMode)+option("price","Informar preço total negociado",p.pricingMode)})}<div id="commercial-discount" ${p.pricingMode!=="discount"?"hidden":""}>${field("Desconto (%)","discountPct",p.discountPct,"number",{id:"discount-input",bind:"project:discountPct",max:99.99,disabled})}</div><div id="commercial-price" ${p.pricingMode!=="price"?"hidden":""}>${field("Preço total negociado (R$)","negotiatedPriceCents",p.negotiatedPriceCents,"money",{id:"negotiated-price-input",bind:"project:negotiatedPriceCents",disabled})}</div><div class="breakdown"><div class="breakdown-row"><small>Preço-base</small><strong>${simValue("base",values)}</strong></div><div class="breakdown-row"><small>${simValue("condition",values)}</small><strong>${simValue("discount",values)}</strong></div><div class="breakdown-row total"><span>Venda negociada</span><strong>${simValue("sale",values)}</strong></div></div><h3>Pagamento</h3>${field("Entrada (R$)","entryCents",p.payment.entryCents,"money",{id:"entry-input",bind:"payment:entryCents",disabled})}<p class="entry-confirmation-hint">Confirme o campo com Enter, Tab ou clique fora para atualizar.</p><div class="entry-financing" aria-label="Antecipação e efeito da entrada"><label class="check"><input type="checkbox" data-bind="payment:anticipate" ${p.payment.anticipate?"checked":""} ${disabled?"disabled":""}>Antecipar o saldo parcelado</label><div class="entry-financing-result" id="entry-financing-result" role="status" aria-live="polite"></div><a href="#installment-section">Ver taxa, datas e parcelas abaixo ↓</a></div><div class="form-grid">${field("Parcelas","installmentCount",p.payment.installmentCount,"number",{step:1,max:48,bind:"payment:installmentCount",disabled})}${field("Intervalo (dias)","intervalDays",p.payment.intervalDays,"number",{step:1,min:1,max:365,bind:"payment:intervalDays",disabled})}</div>${field("Primeiro vencimento","firstDueDate",p.payment.firstDueDate,"date",{bind:"payment:firstDueDate",disabled})}<div class="breakdown-row total"><span>Saldo em parcelas</span><strong>${simValue("balance",values)}</strong></div><small>Os fatores de viagem e consumíveis são automáticos: 100% − desconto. Não são markups independentes.</small></div></div></section>
-      <section class="card" id="installment-section"><div class="card-head"><div><h2>Parcelas / cheques e antecipação</h2><p>Ative ou desative a antecipação junto à entrada, acima. Taxa simples proporcional aos dias, com base de 30 dias. Não é contratação de crédito.</p></div></div><div class="payment-controls">${field("Taxa mensal (%)","monthlyRatePct",p.payment.monthlyRatePct,"number",{bind:"payment:monthlyRatePct",max:100,disabled})}${field("Data da antecipação","referenceDate",p.payment.referenceDate,"date",{bind:"payment:referenceDate",disabled})}</div><div id="installment-results"></div></section>
+      <div class="pricing-controls"><h3>Negociação</h3>${field("Como negociar","pricingMode",p.pricingMode,"select",{bind:"project:pricingMode",disabled,options:option("discount","Aplicar desconto ao preço-base",p.pricingMode)+option("price","Informar preço total negociado",p.pricingMode)+(p.targetBaseCents?option("target","Base sugerida com desconto",p.pricingMode):"")})}<div id="commercial-discount" ${p.pricingMode==="price"?"hidden":""}>${field("Desconto (%)","discountPct",p.discountPct,"number",{id:"discount-input",bind:"project:discountPct",max:99.99,disabled})}</div><div id="commercial-price" ${p.pricingMode!=="price"?"hidden":""}>${field("Preço total negociado (R$)","negotiatedPriceCents",p.negotiatedPriceCents,"money",{id:"negotiated-price-input",bind:"project:negotiatedPriceCents",disabled})}</div><div class="breakdown"><div class="breakdown-row"><small>Preço-base</small><strong>${simValue("base",values)}</strong></div><div class="breakdown-row"><small>${simValue("condition",values)}</small><strong>${simValue("discount",values)}</strong></div><div class="breakdown-row total"><span>Venda negociada</span><strong>${simValue("sale",values)}</strong></div></div><h3>Pagamento</h3>${field("Entrada (R$)","entryCents",p.payment.entryCents,"money",{id:"entry-input",bind:"payment:entryCents",disabled})}<p class="entry-confirmation-hint">Confirme o campo com Enter, Tab ou clique fora para atualizar.</p><div class="entry-financing" aria-label="Antecipação e efeito da entrada"><label class="check"><input type="checkbox" data-bind="payment:anticipate" ${p.payment.anticipate?"checked":""} ${disabled?"disabled":""}>Antecipar o saldo parcelado</label><div class="entry-financing-result" id="entry-financing-result" role="status" aria-live="polite"></div><a href="#installment-section">Ver taxa, datas e parcelas abaixo ↓</a></div><div class="form-grid">${field("Parcelas","installmentCount",p.payment.installmentCount,"number",{step:1,max:48,bind:"payment:installmentCount",disabled})}${field("Intervalo (dias)","intervalDays",p.payment.intervalDays,"number",{step:1,min:1,max:365,bind:"payment:intervalDays",disabled})}</div>${field("Primeiro vencimento","firstDueDate",p.payment.firstDueDate,"date",{bind:"payment:firstDueDate",disabled})}<div class="breakdown-row total"><span>Saldo em parcelas</span><strong>${simValue("balance",values)}</strong></div><small>Índices são referências, não garantia de 33%. Na base sugerida, o preço é distribuído proporcionalmente aos itens. Repasses seguem protegidos; alterações nas condições exigem nova sugestão.</small></div></div></section>
+      ${futurePricingPanel(p)}<section class="card" id="installment-section"><div class="card-head"><div><h2>Parcelas / cheques e antecipação</h2><p>Ative ou desative a antecipação junto à entrada, acima. Taxa simples proporcional aos dias, com base de 30 dias. Não é contratação de crédito.</p></div></div><div class="payment-controls">${field("Taxa mensal (%)","monthlyRatePct",p.payment.monthlyRatePct,"number",{bind:"payment:monthlyRatePct",max:100,disabled})}${field("Data da antecipação","referenceDate",p.payment.referenceDate,"date",{bind:"payment:referenceDate",disabled})}</div><div id="installment-results"></div></section>
       <section class="card" id="month-impact-section"><div class="card-head"><div><h2>O impacto em ${escape(monthLabel(state.ui.month))}</h2><p>${disabled?"Uma venda fechada já participa do realizado quando pertence a este mês.":"Simulação de fechamento no mês selecionado, sem alterar o realizado."}</p></div></div><div id="month-impact"></div><div class="actions section-gap"><button class="btn soft" data-action="nav" data-view="proposal">Ver proposta ao cliente</button>${disabled?"":'<button class="btn" data-action="close-project">Fechar venda</button>'}</div></section></div>`;
   }
   function proposal() {
@@ -690,6 +795,7 @@
     $("#page-eyebrow").textContent=views[state.ui.view][0]; $("#page-title").textContent=views[state.ui.view][1];
     $("#content").innerHTML=({dashboard,registrations,projects,simulation,proposal}[state.ui.view])();
     if(state.ui.view==="simulation" && selected()) refreshSimulation(selected());
+    const futureForm=document.querySelector('[data-form="future-pricing"]');if(futureForm) refreshFutureForm(futureForm);
     updateStatus();
   }
   function modal(title,form,fields,extra="",readOnly=false) {
@@ -881,6 +987,33 @@
     }
     if(["nav","registration-tab","select-project"].includes(name) && pendingForm() && !confirm("Este cadastro ainda não foi aplicado. Sair e descartar o que foi digitado?")) return;
     if(name==="nav") { state.ui.view=button.dataset.view; render(); }
+    else if(["suggest-target-price","apply-target-price","apply-future-cost","remove-future-cost"].includes(name)) {
+      const p=editableProject();
+      ensure(!pendingForm() && !invalidField(),"Guarde as premissas e corrija a edição antes de aplicar ou calcular.");
+      const scenario=p.futurePricing.scenario;
+      if(name==="suggest-target-price") {
+        try {futureSuggestion={snapshot:JSON.stringify(p),value:suggestTargetPrice(p,scenario)};}
+        catch(error) {if(!(error instanceof UserError)) throw error;futureSuggestion={snapshot:JSON.stringify(p),error:error.message};}
+        refreshFutureResults(p);
+      } else {
+        const next=clone(p);
+        if(name==="apply-target-price") {
+          ensure(futureSuggestion?.snapshot===JSON.stringify(p) && futureSuggestion.value,"Solicite uma sugestão atualizada antes de aplicar.");
+          const suggestion=suggestTargetPrice(p,scenario);
+          next.targetBaseCents=suggestion.priceCents;next.pricingMode="target";next.futurePricing.appliedScenario=scenario?clone(scenario):null;
+          calculateProject(next);
+          if(!confirm("Aplicar o custo previsto e a base sugerida antes do desconto? O desconto atual continua valendo e pode reduzir a contribuição abaixo de 33%.")) return;
+        } else {
+          const current=calculateProject(p);
+          next.negotiatedPriceCents=current.saleCents;next.pricingMode="price";
+          next.futurePricing.appliedScenario=name==="remove-future-cost"?null:clone(scenario);
+          ensure(name==="remove-future-cost" || scenario,"Guarde um cenário de reajuste antes de aplicar.");
+          calculateProject(next);
+          if(!confirm("Alterar apenas o custo considerado, mantendo o preço atual da venda? Os custos de origem serão preservados.")) return;
+        }
+        state.projects[state.projects.findIndex(item=>item.id===p.id)]=next;futureSuggestion=null;render();notify("Cenário aplicado explicitamente. Confira a contribuição e o status do JSON.");
+      }
+    }
     else if(name==="registration-tab") { state.ui.registrationTab=id; render(); }
     else if(name==="select-project") { state.ui.selectedProjectId=id; state.ui.view=button.dataset.view || state.ui.view; render(); }
     else if(name==="cancel-modal") {$("#modal").close();updateStatus();}
@@ -911,11 +1044,17 @@
     else if(name==="edit-fixed" || name==="edit-supplier" || name==="edit-client") {
       const type=name.slice(5), collection=type==="fixed"?state.settings.fixedCosts:type==="supplier"?state.suppliers:state.clients;
       const item=collection.find(item => item.id===id);
-      modal(item?"Editar cadastro":"Novo cadastro",type,`<input type="hidden" name="id" value="${escape(id || "")}">${field("Nome","name",item?.name || "","text",{required:true,wide:true})}${type==="fixed"?field("Valor mensal (R$)","amountCents",item?.amountCents || 0,"money",{wide:true}):type==="supplier"?field("Markup padrão","markup",item?.markup || 2.5,"number",{min:.01,max:100,wide:true}):field("Contato","contact",item?.contact || "","text",{wide:true})}`,type==="supplier"?'<p class="note section-gap">O padrão vale para novos projetos. Os índices existentes continuam preservados.</p>':"");
+      modal(item?"Editar cadastro":"Novo cadastro",type,`<input type="hidden" name="id" value="${escape(id || "")}">${field("Nome","name",item?.name || "","text",{required:true,wide:true})}${type==="fixed"?field("Valor mensal (R$)","amountCents",item?.amountCents || 0,"money",{wide:true}):type==="supplier"?field("Tipo de fornecedor","costRole",item?.costRole || "other","select",{wide:true,options:[["joinery","Marcenaria"],["other","Outros"],["unspecified","Não informado"]].map(([id,label])=>option(id,label,item?.costRole || "other")).join("")})+field("Markup padrão","markup",item?.markup || 2,"number",{min:.01,max:100,wide:true}):field("Contato","contact",item?.contact || "","text",{wide:true})}`,type==="supplier"?'<button type="button" class="btn soft small section-gap" data-action="recommended-markup">Usar referência do tipo: 2,8 ou 2,0</button><p class="note section-gap">O padrão vale para novas inclusões. Os índices existentes continuam preservados.</p>':"");
+    }
+    else if(name==="recommended-markup") {
+      const form=$("#modal form");ensure(form?.dataset.form==="supplier","Abra um fornecedor.");
+      ensure(form.elements.costRole.value!=="unspecified","Classifique o fornecedor antes de escolher a referência.");
+      form.elements.markup.value=form.elements.costRole.value==="joinery"?"2.8":"2";form.dataset.pending="true";updateStatus();
     }
     else if(name==="delete-fixed" || name==="delete-supplier" || name==="delete-client") {
       const type=name.slice(7), collection=type==="fixed"?state.settings.fixedCosts:type==="supplier"?state.suppliers:state.clients;
       if(type==="supplier") ensure(!state.projects.some(p => p.environments.some(env => env.items.some(item => item.supplierId===id))),"Este fornecedor está em um projeto. Troque os itens de fornecedor antes de excluir.");
+      if(type==="supplier") ensure(!state.projects.some(p=>[p.futurePricing.scenario,p.futurePricing.appliedScenario].some(s=>s?.supplierId===id)),"Este fornecedor está em um cenário de reajuste. Preserve ou remova explicitamente as premissas antes de excluir.");
       if(type==="client") ensure(!state.projects.some(p => p.clientId===id),"Este cliente possui projetos e não pode ser excluído.");
       if(!confirm("Excluir este cadastro?")) return;
       collection.splice(collection.findIndex(item => item.id===id),1);
@@ -988,6 +1127,19 @@
     const data=Object.fromEntries(new FormData(form)), type=form.dataset.form;
     if(type==="catalog-picker") { filterCatalog(form.querySelector("[data-catalog-browser]")); return; }
     if(type==="company") { ensure(data.name.trim(),"Informe o nome da empresa."); state.settings.company={name:data.name.trim(),contact:data.contact}; }
+    else if(type==="future-pricing") {
+      const p=editableProject();
+      let scenario=null;
+      if(data.source!=="none") {
+        ensure(["announced","estimated"].includes(data.source),"Escolha a origem do reajuste.");
+        ensure(state.suppliers.some(s=>s.id===data.supplierId && s.costRole==="joinery"),"Selecione um fornecedor classificado como Marcenaria.");
+        ensure(p.environments.some(env=>env.items.some(item=>item.supplierId===data.supplierId)),"A marcenaria selecionada ainda não tem itens neste projeto.");
+        ensure(validDate(data.orderDate),"Informe o envio previsto do pedido.");
+        ensure(data.source!=="announced" || validDate(data.deadlineDate),"Informe o último dia de envio sem aumento.");
+        scenario={supplierId:data.supplierId,increasePct:readNumber(data.increasePct,"Reajuste",0,100),source:data.source,deadlineDate:data.source==="announced"?data.deadlineDate:"",orderDate:data.orderDate};
+      }
+      p.futurePricing.scenario=scenario;futureSuggestion=null;
+    }
     else if(type==="catalog") {
       ensure(data.name.trim() && data.name.trim().length<=160,"Informe uma descrição com até 160 caracteres.");
       ensure(data.category.trim() && data.category.trim().length<=80,"Informe uma categoria com até 80 caracteres.");
@@ -1005,7 +1157,12 @@
       ensure(data.name.trim(),"Informe o nome.");
       const collection=type==="fixed"?state.settings.fixedCosts:type==="supplier"?state.suppliers:state.clients;
       const item={id:data.id || uid(type),name:data.name.trim()};
-      if(type==="fixed") item.amountCents=centsInput(data.amountCents,"Custo mensal"); else if(type==="supplier") item.markup=readNumber(data.markup,"Markup",.01,100); else item.contact=data.contact;
+      if(type==="fixed") item.amountCents=centsInput(data.amountCents,"Custo mensal");
+      else if(type==="supplier") {
+        ensure(["joinery","other","unspecified"].includes(data.costRole),"Tipo de fornecedor inválido.");
+        ensure(data.costRole==="joinery" || !state.projects.some(p=>[p.futurePricing.scenario,p.futurePricing.appliedScenario].some(s=>s?.supplierId===item.id)),"O fornecedor usado em reajustes deve manter a classificação Marcenaria.");
+        item.costRole=data.costRole;item.markup=readNumber(data.markup,"Markup",.01,100);
+      } else item.contact=data.contact;
       const index=collection.findIndex(value => value.id===item.id); if(index<0) collection.push(item); else collection[index]=item;
     } else if(type==="new-project") { ensure(data.name.trim(),"Informe o nome do projeto."); const p=newProject(state,data.name.trim(),data.clientId); state.projects.push(p); state.ui.selectedProjectId=p.id; state.ui.view="projects"; }
     else if(type==="environment") { ensure(data.name.trim(),"Informe o ambiente."); editableProject().environments.push({id:uid("env"),name:data.name.trim(),days:readNumber(data.days,"Dias",0,10000),items:[]}); }
@@ -1042,6 +1199,9 @@
   });
   document.addEventListener("submit",event => { if(event.target.matches("[data-form]")) { event.preventDefault(); try { submit(event.target); } catch(error) { report(error); } } });
   document.addEventListener("change",event => {
+    const supplierForm=event.target.closest('form[data-form="supplier"]');
+    if(supplierForm && event.target.name==="costRole" && !supplierForm.elements.id.value && event.target.value!=="unspecified") supplierForm.elements.markup.value=event.target.value==="joinery"?"2.8":"2";
+    const futureForm=event.target.closest('form[data-form="future-pricing"]');if(futureForm) refreshFutureForm(futureForm);
     const travelForm=event.target.closest('form[data-form="travel"]');
     if(travelForm) refreshTravelForm(travelForm);
     const browser=event.target.closest("[data-catalog-browser]");

@@ -32,6 +32,9 @@ são restrições da V1, não decisões da arquitetura do futuro backend.
 | RF-015 | Negociar com uma visão integrada da formação do preço. | Exibir custos por fornecedor/despesa, índices, preços-base, custos sobre a venda e condições comerciais no mesmo painel. Manter apenas venda e contribuição no topo, sem gráfico de rosca; ordenar parcelas/antecipação antes do impacto mensal. Atualizar resultados sem substituir controles em edição. |
 | RF-016 | Apresentar o Controle da venda sem sobreposição e com menos espaço secundário. | Cards de venda/contribuição seguem a rolagem normal, sem flutuar. Remover somente a coluna “Participação” dos custos diretos e compactar os espaçamentos sem reduzir a leitura dos valores ou a usabilidade dos campos. Preservar taxas e margem. |
 | RF-017 | Explicitar o efeito da antecipação junto à entrada. | Mostrar o controle de ativação, seu estado e o custo efetivo ao lado da entrada; explicar quando não há custo ou condição válida. Taxas e datas permanecem acessíveis no painel de parcelas, sem mudança das fórmulas, padrões ou dados existentes. |
+| RF-018 | Projetar reajuste da marcenaria em propostas futuras. | Informar percentual, origem e envio previsto; comparar com o prazo da fábrica quando anunciado. Guardar premissas sem reprecificar, aplicar uma cópia somente por aceite explícito e preservar custos originais. |
+| RF-019 | Sugerir preço para contribuição de 33% antes do desconto. | Calcular com custos previstos e despesas reais do projeto, indicar meta inviável e mostrar o efeito do desconto. Aplicar somente por ação explícita, sem alterar índices ou catálogo. Não bloquear por margem mínima. |
+| RF-020 | Estimar vendas restantes para cobrir os custos fixos. | Dividir contribuição faltante pela margem ponderada positiva das vendas fechadas; indicar a hipótese, zero quando já coberto e previsão indisponível sem margem positiva. |
 
 ## Limites
 
@@ -184,3 +187,18 @@ antecipação ativada automaticamente.
 
 O formato JSON continua 4 e a versão do HTML passa a 0.1.6. A nova planilha
 mencionada no fim da conversa não integra esta rodada.
+
+## Complemento de venda futura — 04/12/2026
+
+As respostas do SME confirmam ausência de garantia, aumento após o prazo de envio
+à fábrica, alcance somente da marcenaria e percentual informado pelo gestor.
+Também admitem estimativa de reajuste. A resposta sobre vendas fechadas pediu
+previsão de equilíbrio mensal; não confirmou reprecificação de vendas fechadas.
+
+O usuário escolheu 2,8 (não 2,7) editável para marcenaria, 2,0 para outros e
+sugestão de preço total para 33% antes do desconto, usando markups como referência
+e aplicação explícita. Ver DEC-023/024 e RN-016/018.
+
+A 0.1.7 implementa somente este complemento. Pedidos anteriores de edição
+comercial na Proposta, nova disposição dos blocos e composição inline continuam
+separados e não estão implementados nesta entrega.

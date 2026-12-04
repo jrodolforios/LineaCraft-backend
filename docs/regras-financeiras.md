@@ -224,14 +224,84 @@ incompatível com o divisor e não é aceito.
 Custos reais, arrecadação fiscal e resultado contábil não são comprovados por uma
 simulação. Essas convenções devem permanecer revisáveis com o uso pelo SME.
 
-O complemento continua no protótipo V1 (arquivo HTML 0.1.6), usando formato JSON 4.
-O importador também aceita os formatos 1, 2 e 3: valida primeiro e preserva custos,
+O complemento continua no protótipo V1 (arquivo HTML 0.1.7), usando formato JSON 5.
+O importador também aceita os formatos 1, 2, 3 e 4: valida primeiro e preserva custos,
 preços, índices, condições, datas e composições existentes. Adiciona composição de
 viagem nula, sem alterar o total manual. Somente nos formatos 1/2 adiciona catálogo
 vazio e unidades não informadas; somente o formato 1 recebe composições de itens
 vazias. Não deduz componentes pelo nome nem corrige valores antigos. Os novos
 JSONs exigem o HTML atualizado.
+Fornecedores antigos recebem tipo não informado e cenários/base sugerida vazios;
+nenhum reajuste ou padrão novo altera valores anteriores.
 
 O salvamento automático não altera as regras financeiras ou os centavos do
 arquivo: grava o estado aplicado no JSON escolhido. Rascunhos de formulários e
 entradas inválidas não se tornam valores financeiros persistidos.
+
+## RN-016 — Reajuste futuro da marcenaria
+
+Origem: SME e escolhas do usuário em 04/12/2026 (DEC-023/024). O fornecedor
+informa uma data limite para enviar pedidos sem aumento; o envio posterior
+incorre no aumento. Usar o último dia sem aumento no campo de prazo: igualdade
+ainda não aplica. Não confundir envio do pedido com entrega ao cliente.
+
+Não há percentual universal. O gestor informa um reajuste anunciado ou uma
+estimativa. Na estimativa, o percentual é hipótese para a compra futura e não
+uma data/garantia da fábrica. Somente itens do fornecedor classificado
+explicitamente como marcenaria são afetados. Não reajustar outros fornecedores,
+viagem, consumíveis ou catálogo.
+
+`custo previsto = custo unitário registrado × quantidade × (1 + reajuste)`
+
+Arredondar por item ao centavo. Sempre calcular a partir do registro original,
+nunca sobre custo já projetado. Premissas em edição e premissas aplicadas são
+separadas. Guardar não aplica; aplicar copia. Editar percentuais/datas depois não
+atualiza a cópia aplicada. Comparar contribuição mantendo o preço atual antes de
+optar por adotar um custo previsto. Não aplicar a vendas fechadas automaticamente.
+
+## RN-017 — Markups de referência
+
+Para novas inclusões/projetos, referências editáveis de 2,8 na marcenaria e 2,0
+nos demais. Não garantem contribuição de 33%. Índices anteriores são preservados,
+inclusive no exemplo demonstrativo; usar padrões atuais exige ação explícita.
+Não classificar fornecedores antigos pelo nome, ID ou presença de uma categoria.
+
+## RN-018 — Base sugerida para 33% antes do desconto
+
+Usar o motor financeiro com custo previsto adotável, desconto zero e condições de
+pagamento atuais. A sugestão inclui imposto, RT, vendedor, conferente e custo de
+antecipação conforme bases existentes. Procurar preço em centavos e confirmar
+que a margem calculada é pelo menos 33%; arredondamentos podem exceder a meta.
+Se a entrada impuser um preço mínimo superior, explicar a margem maior.
+
+Não há solução quando as taxas/prazos consomem a margem disponível ou o preço
+necessário excede o limite. Não retornar zero ou preço com aparência de sucesso.
+Sem parcelas, aumento de preço exige ajustar entrada/parcelamento.
+
+Aplicação explícita guarda a base sem desconto e a cópia do cenário, sem trocar
+markups ou custos de origem. Na negociação usando a base sugerida:
+
+`preço dos itens antes do desconto = base sugerida − repasses protegidos`
+
+`venda negociada = preço dos itens × (1 − desconto) + repasses`
+
+Distribuir preços dos itens proporcionalmente às referências por fornecedor,
+conservando centavos. Viagem/consumíveis continuam compensados antes do desconto
+pela regra de gross-up, então o preço-base exibido com desconto pode ser maior
+que a base guardada no cenário sem desconto. Explicitar ambos.
+
+A meta não é margem mínima e não é garantida depois de desconto, alteração de
+entrada/taxas ou mudança de custos. Não recalibrar silenciosamente; solicitar e
+aplicar nova sugestão. O preço informado manualmente continua sendo o preço final.
+
+## RN-019 — Vendas adicionais estimadas
+
+`previsão de vendas restantes = contribuição faltante / margem ponderada realizada`
+
+Margem realizada = contribuição total / vendas totais das vendas fechadas do mês.
+Arredondar o valor previsto para cima ao centavo. Supor a mesma margem nas próximas
+vendas, não média simples dos percentuais ou meta fixa de 33%. Se custos já
+cobertos, previsão zero; sem margem positiva, previsão indisponível. Propostas
+não entram no realizado. A previsão não altera valores ou históricos de vendas.
+Se o resultado exceder o intervalo monetário suportado, indicar esse motivo em
+vez de exibir um valor sem precisão.

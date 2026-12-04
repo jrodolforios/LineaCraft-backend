@@ -45,12 +45,37 @@ JSON exportado contém custos internos: é arquivo de trabalho, não proposta ao
 cliente. A proposta tem uma visualização própria e pode ser impressa em PDF.
 Áudios, planilhas originais e dados identificáveis não pertencem ao repositório.
 
-O HTML atualizado (0.1.6, ainda V1) grava JSON no formato 4, com composição de
-viagens. Também carrega os formatos 1, 2 e 3 sem modificar os valores anteriores
+O HTML atualizado (0.1.7, ainda V1) grava JSON no formato 5, com cenários de
+reajuste futuro e base sugerida. Também carrega os formatos 1, 2, 3 e 4 sem modificar os valores anteriores
 nem inventar custos ou composições. A viagem antiga continua manual até uma
 edição explícita. Somente nos formatos 1 e 2, o catálogo começa vazio e as unidades
 ficam não informadas. Os novos JSONs exigem o HTML atualizado; mantenha uma cópia
 de segurança antes de passar a gravá-los com uma versão nova.
+
+## Reajuste futuro e contribuição desejada
+
+Em Cadastros → Fornecedores, classificar explicitamente a marcenaria. Referências
+para novos projetos/inclusões: 2,8 para marcenaria e 2,0 para os demais, editáveis.
+Arquivos anteriores preservam seus índices e recebem tipo “Não informado”; não
+inferir marcenaria pelo nome. O orçamento demonstrativo mantém seus índices de
+2,5 para preservar os exemplos financeiros.
+
+No Controle da venda, “Venda futura e meta de contribuição” permite guardar
+percentual e envio previsto. Reajuste anunciado usa o último dia de envio sem
+aumento; somente envio após o limite aplica o aumento ao cenário. Estimativa do
+gestor é uma hipótese explícita. Não existe percentual automático ou garantia.
+
+Guardar premissas apenas simula: o custo em uso só muda por aplicação explícita,
+com uma cópia das premissas. O custo de origem e o catálogo nunca são sobrescritos.
+Pode-se aplicar/remover o custo previsto mantendo o preço de venda atual, ou
+calcular e adotar uma base para pelo menos 33% antes do desconto. A sugestão usa
+impostos, comissões e antecipação, não apenas markup. Desconto posterior reduz
+a margem, preservando repasses. Alterar condições não recalibra a base adotada:
+pedir nova sugestão. Vendas fechadas não recebem reprecificação automática.
+
+O Dashboard mostra as vendas adicionais estimadas pela contribuição faltante
+dividida pela margem ponderada das vendas realizadas. Sem margem positiva, não
+inventar previsão. A estimativa supõe a mesma margem nas próximas vendas.
 
 ## Preparação e negociação
 

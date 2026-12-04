@@ -291,6 +291,56 @@ O controle não pode perder foco ao atualizar a explicação. Um JSON da 0.1.5
 deve ser exportado novamente sem mudança de dados; o autosave deve preservar e
 retomar estado da antecipação/entrada. Vendas fechadas continuam somente leitura.
 
+## CT-022 — Reajuste futuro e preservação
+
+No exemplo corrigido, itens da fábrica totalizam R$ 77.000. Reajuste anunciado de
+5%, último dia de envio 10/01/2027: envio nessa data não aplica; envio em
+11/01/2027 projeta R$ 3.850 adicionais. Custo dos itens total projetado
+R$ 102.263,60, sem afetar iluminação, outros fornecedores, viagem ou consumíveis.
+
+Guardar premissas não altera a negociação. Aplicar somente custo previsto mantém
+venda R$ 206.052,20 e diminui a contribuição pelo aumento do custo. O item de
+marcenaria de R$ 20.000 continua registrado com esse custo original, embora o
+cenário use R$ 21.000. Editar depois a premissa de 5% para 10% não altera a cópia
+de 5% aplicada. Não compor aumentos repetidamente.
+
+## CT-023 — Meta de contribuição antes do desconto
+
+Calcular preço sem desconto considerando reajuste, custos e despesas atuais.
+Resultado deve ter margem de pelo menos 33%, com diferença inferior a 0,001
+ponto percentual no exemplo normal. Recalcular a margem pelo motor, não somente
+verificar uma fórmula intermediária.
+
+Com marcenaria de R$ 31.922,40, aumento de 5% e sem despesas adicionais, custo
+projetado R$ 33.518,52 e preço para a meta R$ 50.027,65. Esse cenário não equivale
+ao preço R$ 83.796,30 da planilha, que preservava multiplicador 2,5, não meta de
+33% de contribuição.
+
+Aplicar a sugestão guarda base sem desconto/cenário, preserva índices e custos de
+origem e permite desconto comercial abaixo de 33%. Com taxa, RT e antecipação,
+verificar a meta nas condições informadas. Não aplicar sugestão obsoleta após
+alterar pagamento. Taxas inviáveis devem produzir erro explícito sem preço
+substituto. Entrada mínima pode obrigar margem acima da meta; mostrar a razão.
+
+## CT-024 — Previsão de vendas adicionais
+
+Histórico: vendas R$ 129.000, contribuição R$ 25.720 e fixos R$ 80.000.
+Margem ponderada 19,937984496%; contribuição faltante R$ 54.280; previsão de
+vendas adicionais R$ 272.244,17. Não usar 33% nem média simples das margens.
+Mostrar zero se fixos cobertos e “Sem previsão disponível” sem margem positiva.
+
+## CT-025 — Compatibilidade e adoção
+
+JSONs dos formatos 1–4 devem preservar valores anteriores. Acrescentar cenários
+vazios, base sugerida zero e tipo de fornecedor não informado, sem reconhecer
+marcenaria pelo nome ou ID. Não alterar a viagem composta do formato 4 nem
+reprecificar vendas fechadas.
+
+O formato 5 guarda premissas em edição e cópia aplicada separadamente. Validar
+marcenaria, datas, percentuais e preço-base. Aplicação é somente para propostas
+abertas. Confirmar no navegador autosave/retomada das premissas e desconto,
+consultas em venda fechada sem ações financeiras e PDF sem parâmetros internos.
+
 ## Evidência da entrega inicial — 30/11/2026
 
 Os testes financeiros/JSON passaram no Node. No Chrome desktop headless em
@@ -492,3 +542,38 @@ ou publicação desta versão.
 
 SHA-256 do HTML verificado:
 `58563f770a90bc106d434a41230b219b02c0cd6e098985db789f798da213667a`.
+
+## Evidência do complemento de venda futura — 04/12/2026
+
+Os testes financeiros/JSON verificaram limite de envio inclusivo, reajuste
+somente da marcenaria, cópia de premissas, ausência de aumento composto,
+preservação de custos originais, sugestão com margem de pelo menos 33% antes do
+desconto e margem resultante menor após desconto. Foram usados cenários com e
+sem RT/antecipação e parcelas com arredondamentos. Meta impossível e previsão
+fora do intervalo monetário foram explicitamente rejeitadas.
+
+No Chrome desktop headless em Windows, foram exercitados classificação de
+fornecedores, referências para novas inclusões, armazenamento de premissas sem
+reprecificação, aplicação do custo mantendo o preço, adoção de base sugerida e
+invalidação de sugestão após alteração de pagamento. A sugestão foi conferida
+pelo cálculo completo: pelo menos 33%, com diferença inferior a 0,001 ponto
+percentual no cenário normal. Aplicar/remover não sobrescreveu o custo unitário
+original; editar as premissas não mudou a cópia já aplicada.
+
+Downloads/importações reais preservaram formato 5, premissas e base sugerida.
+Um JSON do HTML 0.1.6/commit `a5f43ab9ec8d1efbbe4eb0c28b694742f0d5b8cd`
+carregou venda fechada sem reprecificação, com tipo de fornecedor não informado.
+O Dashboard mostrou R$ 272.244,17 de vendas adicionais no histórico e previsão
+indisponível em mês vazio. Metas inviáveis mostraram erro, e vendas fechadas
+ficaram sem controles de reprecificação.
+
+O PDF manteve os detalhes de reajuste internos. Larguras 1440, 768 e 390 pixels
+foram conferidas sem overflow horizontal da página, com rolagem própria nas
+tabelas. Autosave/retomada preservaram cenário, desconto, base e custos de origem
+usando arquivos reais OPFS e IndexedDB, com seletor nativo substituído. O helper
+HTTP ficou em localhost e foi encerrado ao final. Não houve erros JavaScript ou
+requisições externas. Não houve teste em telefone físico, validação end-to-end
+pelo SME, commit/push ou publicação desta versão.
+
+SHA-256 do HTML verificado:
+`308b231e5b219038c74727c75256e3394e3ae8cb5965983a21919806abcc84e3`.

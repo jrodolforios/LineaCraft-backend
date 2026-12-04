@@ -29,8 +29,16 @@ const legacyExample = (schema = 1) => {
     if (schema === 1) delete item.components;
     else if (schema < 3) item.components.forEach(part => { delete part.unit; });
   })));
-  state.projects.forEach(project => { delete project.expenses.travelPlan; });
+  state.projects.forEach(project => {
+    if (schema<4) delete project.expenses.travelPlan;
+    delete project.futurePricing;delete project.targetBaseCents;
+  });
+  state.suppliers.forEach(supplier=>{delete supplier.costRole;});
   return state;
+};
+const addFutureFields=state=>{
+  state.suppliers.forEach(supplier=>{supplier.costRole="unspecified";});
+  state.projects.forEach(project=>{project.futurePricing={scenario:null,appliedScenario:null};project.targetBaseCents=0;});
 };
 
 test("reproduces the reference sale with the approved anticipation formula", () => {
@@ -249,6 +257,7 @@ test("legacy JSON conversion preserves all existing values, including closed sal
   expected.catalog = [];
   expected.projects.forEach(project => project.environments.forEach(env => env.items.forEach(item => { item.components = []; item.unit = ""; })));
   expected.projects.forEach(project => { project.expenses.travelPlan = null; });
+  addFutureFields(expected);
   assert.deepEqual(plain(migrated), plain(expected));
   for (const [key, value] of Object.entries(before)) {
     if (typeof value === "number") assert.equal(app.calculateProject(migrated.projects[0])[key], value, key);
@@ -317,6 +326,7 @@ test("format 2 import preserves compositions and costs without inventing units o
     item.components.forEach(part => { part.unit = ""; });
   })));
   expected.projects.forEach(project => { project.expenses.travelPlan = null; });
+  addFutureFields(expected);
   assert.deepEqual(plain(migrated), plain(expected));
   assert.equal(app.calculateProject(migrated.projects[0]).saleCents, before.saleCents);
   assert.equal(app.calculateProject(migrated.projects[0]).contributionCents, before.contributionCents);
@@ -597,8 +607,9 @@ test("format 3 migration preserves a closed sale and manual travel without inven
   old.appVersion = "0.1.4"; old.projects[0].status = "closed"; old.projects[0].closedDate = "2026-11-30";
   const before = app.calculateProject(old.projects[0]), migrated = app.parseJSON(JSON.stringify(old));
   const expected = structuredClone(old);
-  expected.schemaVersion = 4; expected.appVersion = app.createExample().appVersion;
+  expected.schemaVersion = app.createExample().schemaVersion; expected.appVersion = app.createExample().appVersion;
   expected.projects.forEach(p => { p.expenses.travelPlan = null; });
+  addFutureFields(expected);
   assert.deepEqual(plain(migrated), plain(expected));
   assert.equal(migrated.projects[0].expenses.travelCents, 810000);
   assert.equal(app.calculateProject(migrated.projects[0]).contributionCents, before.contributionCents);
@@ -625,4 +636,148 @@ test("travel JSON rejects inconsistent totals, invalid periods and malformed veh
     edit(p);
     assert.throws(() => app.parseJSON(JSON.stringify(state)), app.UserError);
   }
+});
+
+const futureScenario=changes=>({supplierId:"furniture",increasePct:5,source:"announced",deadlineDate:"2027-01-10",orderDate:"2027-01-11",...changes});
+
+test("announced joinery increases start after the supplier cutoff, not on it", () => {
+  const p=app.createExample().projects[0],original=app.calculateProject(p);
+  p.futurePricing.scenario=futureScenario();
+  assert.equal(app.calculateProject(p).goodsCostCents,original.goodsCostCents);
+  p.futurePricing.appliedScenario=futureScenario({orderDate:"2027-01-10"});
+  assert.equal(app.calculateProject(p).goodsCostCents,original.goodsCostCents);
+  p.futurePricing.appliedScenario=futureScenario();
+  const projected=app.calculateProject(p);
+  assert.equal(projected.goodsCostCents-original.goodsCostCents,385000);
+  assert.equal(projected.environments[0].items[0].originalCostCents,2000000);
+  assert.equal(projected.environments[0].items[0].costCents,2100000);
+  assert.equal(projected.environments[0].items[1].costCents,original.environments[0].items[1].costCents);
+  assert.equal(projected.expensesCents,original.expensesCents);
+  assert.equal(p.environments[0].items[0].unitCostCents,2000000);
+});
+
+test("an applied scenario is a copy and is never compounded over original purchase costs", () => {
+  const p=app.createExample().projects[0];
+  p.futurePricing.scenario=futureScenario({source:"estimated",deadlineDate:"",increasePct:10});
+  p.futurePricing.appliedScenario=structuredClone(p.futurePricing.scenario);
+  const before=app.calculateProject(p);
+  p.futurePricing.scenario.increasePct=20;
+  assert.deepEqual(plain(app.calculateProject(p)),plain(before));
+  assert.equal(app.calculateProject(p).environments[0].items[0].costCents,2200000);
+  assert.equal(app.calculateProject(p).environments[0].items[0].costCents,2200000);
+});
+
+test("suggested base meets 33 percent before discount using projected costs and actual sale expenses", () => {
+  const p=app.createExample().projects[0],snapshot=JSON.stringify(p),scenario=futureScenario();
+  const suggestion=app.suggestTargetPrice(p,scenario);
+  assert.ok(suggestion.result.marginPct>=33);
+  assert.ok(suggestion.result.marginPct-33<0.001);
+  assert.equal(suggestion.result.goodsCostCents,10226360);
+  assert.ok(suggestion.result.taxCents>0 && suggestion.result.rtCents>0 && suggestion.result.anticipationCents>0);
+  assert.equal(JSON.stringify(p),snapshot);
+  p.futurePricing.scenario=scenario;p.futurePricing.appliedScenario=structuredClone(scenario);
+  p.targetBaseCents=suggestion.priceCents;p.pricingMode="target";p.discountPct=0;
+  const beforeDiscount=app.calculateProject(p);
+  assert.equal(beforeDiscount.saleCents,suggestion.priceCents);
+  assert.equal(beforeDiscount.contributionCents,suggestion.result.contributionCents);
+  p.discountPct=20;
+  const discounted=app.calculateProject(p);
+  assert.ok(discounted.marginPct<33);
+  assert.equal(discounted.expensesCents,beforeDiscount.expensesCents);
+  assert.equal(discounted.environments.reduce((sum,env)=>sum+env.saleCents,0),discounted.saleCents);
+  assert.equal(discounted.environments.flatMap(env=>env.items).reduce((sum,item)=>sum+item.listCents,0),discounted.listCents);
+});
+
+test("the target example projects 5 percent once and uses cents after rounding", () => {
+  const p=app.createExample().projects[0];
+  p.environments=[{id:"future-env",name:"Marcenaria",days:0,items:[{id:"future-item",name:"Marcenaria",unit:"un.",supplierId:"furniture",quantity:1,unitCostCents:3192240,components:[]}]}];
+  p.expenses.weeklyMaterialsCents=0;p.expenses.travelCents=0;
+  p.rates={rtPct:0,salesPct:0,checkerPct:0,taxPct:0};p.payment.entryCents=0;p.payment.anticipate=false;
+  const suggestion=app.suggestTargetPrice(p,futureScenario());
+  assert.equal(suggestion.result.goodsCostCents,3351852);
+  assert.equal(suggestion.priceCents,5002765);
+  assert.ok(suggestion.result.marginPct>=33);
+});
+
+test("impossible targets and closed sales are rejected explicitly", () => {
+  const p=app.createExample().projects[0];
+  p.payment.entryCents=0;p.rates.taxPct=60;
+  assert.throws(()=>app.suggestTargetPrice(p,null),/não é viável/);
+  p.rates.taxPct=10;p.payment.installmentCount=0;p.payment.entryCents=0;
+  assert.throws(()=>app.suggestTargetPrice(p,null),/parcelas/);
+  p.status="closed";
+  assert.throws(()=>app.suggestTargetPrice(p,null),/propostas em negociação/);
+});
+
+test("new-project defaults use 2.8 and 2.0 but existing demonstration indices remain intact", () => {
+  const state=app.createExample();
+  assert.equal(state.suppliers[0].markup,2.8);
+  assert.ok(state.suppliers.slice(1).every(s=>s.markup===2));
+  const newProject=app.newProject(state,"Nova proposta",state.clients[0].id);
+  assert.equal(newProject.supplierMarkups[0].markup,2.8);
+  assert.ok(newProject.supplierMarkups.slice(1).every(s=>s.markup===2));
+  assert.ok(state.projects[0].supplierMarkups.every(s=>s.markup===2.5));
+});
+
+test("format 4 migration preserves every financial value and does not classify suppliers by name", () => {
+  const old=legacyExample(4);
+  old.appVersion="0.1.6";old.projects[0].status="closed";old.projects[0].closedDate="2026-11-30";
+  const expected=structuredClone(old);
+  expected.schemaVersion=5;expected.appVersion=app.createExample().appVersion;addFutureFields(expected);
+  const migrated=app.parseJSON(JSON.stringify(old));
+  assert.deepEqual(plain(migrated),plain(expected));
+  assert.equal(app.calculateProject(migrated.projects[0]).contributionCents,app.calculateProject(old.projects[0]).contributionCents);
+  assert.ok(migrated.suppliers.every(s=>s.costRole==="unspecified"));
+});
+
+test("remaining sales forecast uses weighted realized margin and exposes unavailable cases", () => {
+  const state=app.createExample();
+  const result=app.monthlySummary(state,"2026-11");
+  assert.equal(result.remainingSalesCents,27224417);
+  assert.ok(Math.abs(result.remainingSalesCents*result.marginPct/100-result.gapCents)<1);
+  assert.equal(app.monthlySummary(state,"2026-10").remainingSalesCents,null);
+  state.settings.fixedCosts=[{id:"zero-cost",name:"Custos",amountCents:100}];
+  assert.equal(app.monthlySummary(state,"2026-11").remainingSalesCents,0);
+  const closed=state.projects[1];state.projects=[closed];closed.environments[0].items[0].unitCostCents=8000000;
+  state.settings.fixedCosts[0].amountCents=8000000;
+  assert.equal(app.monthlySummary(state,"2026-11").remainingSalesCents,null);
+});
+
+test("future scenarios and target base survive JSON but malformed data is rejected", () => {
+  const state=app.createExample(),p=state.projects[0],scenario=futureScenario();
+  p.futurePricing.scenario=scenario;p.futurePricing.appliedScenario=structuredClone(scenario);
+  p.targetBaseCents=app.suggestTargetPrice(p,scenario).priceCents;p.pricingMode="target";
+  assert.deepEqual(plain(app.parseJSON(JSON.stringify(state))),plain(state));
+  for(const edit of [
+    p=>{p.futurePricing.scenario.supplierId="light";},
+    p=>{p.futurePricing.scenario.deadlineDate="";},
+    p=>{p.futurePricing.scenario.orderDate="2027-02-30";},
+    p=>{p.futurePricing.scenario.increasePct=-1;},
+    p=>{p.targetBaseCents=0;},
+  ]) {
+    const edited=structuredClone(state);edit(edited.projects[0]);
+    assert.throws(()=>app.parseJSON(JSON.stringify(edited)),app.UserError);
+  }
+});
+
+test("target suggestions handle no anticipation, zero RT and rounded installment expenses", () => {
+  for(const [rtPct,anticipate,count] of [[0,false,3],[10,true,5],[20,true,12]]) {
+    const p=app.createExample().projects[0];
+    p.rates.rtPct=rtPct;p.payment.anticipate=anticipate;p.payment.installmentCount=count;
+    p.payment.entryCents=1234567;p.payment.monthlyRatePct=1;p.payment.intervalDays=15;
+    const suggestion=app.suggestTargetPrice(p,futureScenario({source:"estimated",deadlineDate:"",increasePct:7.25}));
+    assert.ok(suggestion.result.marginPct>=33);
+    assert.ok(suggestion.result.marginPct-33<0.001);
+    assert.equal(suggestion.result.installments.reduce((sum,line)=>sum+line.amountCents,0),suggestion.result.balanceCents);
+  }
+});
+
+test("a forecast beyond the supported monetary interval has an explicit reason", () => {
+  const state=app.createExample(),p=state.projects[1];
+  p.environments[0].items[0].unitCostCents=3207799;
+  state.projects=[p];state.settings.fixedCosts=[{id:"large",name:"Custos",amountCents:100000000000}];
+  const result=app.monthlySummary(state,"2026-11");
+  assert.equal(result.contributionCents,1);
+  assert.equal(result.remainingSalesCents,null);
+  assert.match(result.forecastUnavailableReason,/excede o limite/);
 });
